@@ -20,6 +20,20 @@ Many users can link the same connection. A link never exposes other users' compl
 Citizen complaint (drafts only so far). `user_id` (required), `connection_id` (optional, Phase 2),
 `status`, `category`, `title`, `description`. A complaint may only use a connection its user has linked.
 
+## media_assets (Phase 3)
+A file attached to a draft complaint: `kind` is `video`, `audio` or `document`. Metadata only
+(`content_type`, `size_bytes`, `sha256`, `storage_key`); the bytes live in storage. `content_type`
+is sniffed from the file, never taken from the client. The original filename is not stored.
+`client_captured_at` is the recording time the client claims for a video. A partial unique index
+on `sha256` where `kind = 'video'` means one video file can be evidence for only one complaint.
+
+## evidence_exceptions (Phase 3)
+The assisted alternative for citizens who cannot record a fresh video. One per complaint
+(`complaint_id` unique). `reason`, `status` (`pending_review`, `approved`, `rejected`).
+Only the request exists so far; reviewer actions come in a later phase.
+
 ## audit_events
 Append-only log: `actor_user_id`, `action`, `entity_type`, `entity_id`, `event_metadata`.
-Actions so far: `complaint.draft_created`, `connection.created`, `connection.linked`.
+Actions so far: `complaint.draft_created`, `connection.created`, `connection.linked`,
+`media.uploaded`, `media.deleted`, `evidence_exception.requested`. Metadata holds ids, kind, type and
+size only: never filenames, hashes, reasons or file contents.

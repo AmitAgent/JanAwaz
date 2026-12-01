@@ -12,6 +12,8 @@ TABLES = {
     "audit_events",
     "connections",
     "user_connections",
+    "media_assets",
+    "evidence_exceptions",
 }
 
 
@@ -48,3 +50,22 @@ def test_migration_0002_adds_complaint_connection_id(tmp_path):
     command.downgrade(cfg, "0001")
     cols = {c["name"] for c in inspect(create_engine(url)).get_columns("complaints")}
     assert "connection_id" not in cols
+
+
+def test_migration_0003_adds_media_tables(tmp_path):
+    url = f"sqlite:///{tmp_path / 'm3.db'}"
+    cfg = _config(url)
+
+    command.upgrade(cfg, "0002")
+    tables = set(inspect(create_engine(url)).get_table_names())
+    assert not {"media_assets", "evidence_exceptions"} & tables
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    assert {"media_assets", "evidence_exceptions"} <= set(inspect(engine).get_table_names())
+    index_names = {i["name"] for i in inspect(engine).get_indexes("media_assets")}
+    assert "uq_media_assets_video_sha256" in index_names
+
+    command.downgrade(cfg, "0002")
+    tables = set(inspect(create_engine(url)).get_table_names())
+    assert not {"media_assets", "evidence_exceptions"} & tables
