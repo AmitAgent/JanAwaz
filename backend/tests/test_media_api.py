@@ -42,8 +42,8 @@ def _upload(client, complaint, kind, data, **extra):
     )
 
 
-def test_endpoints_refuse_everyone_until_authentication_exists():
-    # No overrides: the placeholder dependency answers 401.
+def test_endpoints_refuse_requests_without_a_login():
+    # No overrides and no Authorization header: 401.
     client = TestClient(app)
     cid = uuid.uuid4()
     assert client.get(f"/complaints/{cid}/media").status_code == 401

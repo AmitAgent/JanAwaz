@@ -33,12 +33,12 @@ Merged in PR #1 (`feature/phase-1-database`).
 - [x] 2.4 Access rule: CA Number alone grants nothing; links expose only the user's own complaints
 - [x] 2.5 `POST /connections/validate` (stateless)
 - [x] 2.6 Tests and docs (DATA_MODEL, API_CONTRACT, DECISIONS)
-- [ ] Link/list endpoints: waiting for authentication (login/OTP)
+- [x] Link/list endpoints (added with authentication, see below)
 
 Checks (2026-11-20): `pytest -q` 35 passed; ruff check and format clean; `0002` upgrade, downgrade
 and re-upgrade verified on PostgreSQL 16.
 
-## Phase 3 — Media: DONE (pending PR merge)
+## Phase 3 — Media: DONE
 
 - [x] 3.1 `media_assets` and `evidence_exceptions` tables, migration `0003`
 - [x] 3.2 Storage adapter (local disk) with atomic writes and safe keys
@@ -47,13 +47,32 @@ and re-upgrade verified on PostgreSQL 16.
 - [x] 3.5 Assisted alternative request (human review itself comes later)
 - [x] 3.6 Endpoints: upload, list, download, delete, evidence-exception, evidence summary
 - [x] 3.7 Tests and docs (DATA_MODEL, API_CONTRACT, DECISIONS)
-- [ ] Endpoints answer 401 for everyone until authentication (login/OTP) replaces `get_current_user_id`
+- [x] Endpoints now work: `get_current_user_id` is real (see Authentication)
 
 Checks (2026-12-01): `pytest -q` 54 passed; ruff check and format clean; `0003` upgrade and downgrade
 verified on SQLite; PostgreSQL SQL rendered offline and the partial unique index looks right.
 `0003` not yet run against a live PostgreSQL 16: do `alembic upgrade head` on the dev database.
 
+## Authentication (login by one-time code): DONE (pending PR merge)
+
+- [x] A.1 `otp_challenges` and `auth_sessions` tables, migration `0004`
+- [x] A.2 Contact normalization (lowercase email, E.164 mobile, bare Indian numbers get +91)
+- [x] A.3 OTP: 6 digits, single use, 10 min, 5 attempts, 60 s resend cooldown, 5 requests/hour/contact
+- [x] A.4 Sender adapter; console sender for development only, fails closed elsewhere (503)
+- [x] A.5 Bearer-token sessions (7 days), logout revokes; real `get_current_user_id`
+- [x] A.6 Endpoints: `/auth/otp/request`, `/auth/otp/verify`, `/auth/logout`, `/auth/me`
+- [x] A.7 Phase 2 endpoints: `POST/GET /connections`, `GET /connections/{id}/complaints`
+- [x] A.8 Minimal `POST/GET /complaints`, `GET /complaints/{id}` so drafts exist for media
+- [x] A.9 Tests and docs
+- [ ] A real SMS/email provider (only the console sender exists)
+- [ ] Per-IP rate limiting (only per-contact today)
+
+Checks (2026-12-02): `pytest -q` 104 passed; ruff check and format clean. Migrations `0001`-`0004`
+applied, `0004` downgraded and re-applied on PostgreSQL 16 (this also covers `0003`, which had only
+been run on SQLite). Live run of the server on PostgreSQL: login, link connection, create complaint,
+upload document, logout, and old token refused.
+
 ## Next task
 
-Authentication (login/OTP), which switches on the Phase 2 link endpoints and the Phase 3 media
-endpoints. Then Phase 4 (AI), see `docs/phases/phase-4-ai.md`.
+Phase 4 (AI), see `docs/phases/phase-4-ai.md`. That file is only a stub, so its tasks need to be
+written (or pasted) before work starts. Also still open: a real OTP provider before any public use.

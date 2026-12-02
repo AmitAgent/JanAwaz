@@ -71,6 +71,14 @@ backend/
   tests/         # pytest suite (models, migrations)
 ```
 
+## Logging in during development
+
+Copy `.env.example` to `.env` (keep `APP_ENV=development`), run the database migrations
+(`cd backend && alembic upgrade head`) and start the backend. `POST /auth/otp/request` prints the
+6-digit code in the backend log; send it to `POST /auth/otp/verify` to get a token, then use
+`Authorization: Bearer <token>`. Outside development the app refuses to send codes until a real OTP
+sender and a strong `AUTH_SECRET` are configured.
+
 ## Checks
 
 ```

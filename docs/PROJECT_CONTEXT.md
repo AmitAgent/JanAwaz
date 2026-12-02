@@ -13,9 +13,9 @@ Submission: Never without explicit citizen approval.
 Security: A CA Number alone never grants access to complaint history.
 Aadhaar: Not required for MVP.
 
-Current phase: Phase 3 - Media (done, pending merge)
-Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media
+Current phase: Authentication (done, pending merge); Phase 4 - AI next
+Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login)
 Current task: none
 Tests: see docs/BUILD_STATUS.md
-Next task: authentication (login/OTP), then Phase 4 (see docs/phases/phase-4-ai.md)
+Next task: Phase 4 AI (see docs/phases/phase-4-ai.md; the phase file is a stub). Before public use: real OTP provider
 Important decisions: See docs/DECISIONS.md
