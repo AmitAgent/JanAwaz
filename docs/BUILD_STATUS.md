@@ -155,7 +155,13 @@ sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend
       `python -m app.jobs.send_reminders [--dry-run]`; `GET /reminders`, `GET /complaints/{id}/reminders`
 - [ ] 7.2 Nothing runs the job on a schedule; no real SMS (mobile-only citizens get the in-app notice only);
       no reconcile step for a reminder left `pending` by a crash; frontend has no reminder screen
-- [ ] 7.3 Escalation (next-level draft through the same preview, approval and idempotent send)
+- [x] 7.3 Escalation: `escalations` table, `submissions.level` / `escalation_id`, migration `0008`;
+      `services/escalation.py`; recipients gain `level`; `GET .../escalation-eligibility`, create / read / edit
+      note / approve / reopen, `GET /escalations/{id}/submission-preview`, `POST /escalations/{id}/submissions`
+- [ ] 7.3 No verified level-2 rule or recipient has been added: a person must check each against an official page
+- [ ] 7.3 No reminders for levels above 1; no "unhappy with a reply" path (a recorded reply blocks escalation);
+      the escalation email wording is a first draft that someone who knows DISCOM offices should read;
+      no frontend screens; a `pending` escalation submission left by a crash needs a manual check
 - [ ] 7.4 Security review
 - [ ] 7.5 Supervised pilot (runbook, feature flag, monitoring)
 
@@ -169,6 +175,14 @@ the table: it survived; a second reminder for the same complaint and level, a ba
 sender: empty rules file (1 considered, no reminder), dry run (would remind 1, nothing written), real run
 (1 reminder, 1 email to the citizen's verified address), run again (already reminded, no second email),
 audit rows with ids only. Frontend not touched, so not run.
+
+Checks 7.3 (2026-12-02): `pytest -q` 415 passed (68 new: service, API, migration, recipients); ruff check
+and format clean. `0008` upgraded, downgraded and re-upgraded on PostgreSQL 16 with a submitted complaint in
+the table: it survived as level 1; a duplicate escalation level, level 1 or 6, an approved escalation without
+proof, a level-2 submission without an escalation, a level-1 submission pointing at one, a second live
+submission for the same level were all refused; a live level-2 row next to the live level-1 row and failed
+level-2 attempts were allowed; the downgrade deleted the escalation data and kept the first complaint.
+NOT run: a live server run (login to send) on PostgreSQL, and the frontend (not touched).
 
 ## Next task
 

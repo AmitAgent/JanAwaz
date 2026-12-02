@@ -110,3 +110,35 @@ def test_other_discom_has_no_recipient(use):
     use(GOOD)
     with pytest.raises(rec.RecipientUnavailable):
         rec.resolve_recipient(discom="NBPDCL", category="billing")
+
+
+def test_level_defaults_to_one_and_a_bad_level_is_ignored(use):
+    use(GOOD, {**GOOD, "id": "l2", "level": 2})
+    assert {r.id: r.level for r in rec.load_recipients()} == {"sbpdcl-test": 1, "l2": 2}
+    for bad in (0, 6, True, "2", 2.0, None):
+        use({**GOOD, "level": bad})
+        assert rec.load_recipients() == [], bad
+
+
+def test_a_level_2_office_is_not_a_candidate_for_the_first_recipient(use):
+    use(GOOD, {**GOOD, "id": "l2", "level": 2, "email": "l2@example.org"})
+    assert rec.resolve_recipient(discom="SBPDCL", category="no_power").id == "sbpdcl-test"
+    assert rec.resolve_recipient(discom="SBPDCL", category="no_power", level=2).id == "l2"
+    with pytest.raises(rec.RecipientUnavailable):
+        rec.resolve_recipient(discom="SBPDCL", category="no_power", level=3)
+
+
+def test_a_recipient_named_by_id_must_match_discom_category_and_level(use):
+    use(GOOD, {**GOOD, "id": "l2", "level": 2, "categories": ["billing"]})
+    ok = {"discom": "SBPDCL", "category": "billing", "level": 2}
+    assert rec.resolve_recipient_by_id("l2", **ok).id == "l2"
+    for bad in (
+        {**ok, "level": 1},  # not for this level
+        {**ok, "discom": "NBPDCL"},  # another DISCOM
+        {**ok, "category": "no_power"},  # category not covered
+    ):
+        with pytest.raises(rec.RecipientUnavailable):
+            rec.resolve_recipient_by_id("l2", **bad)
+    for missing in ("nope", None, ""):
+        with pytest.raises(rec.RecipientUnavailable):
+            rec.resolve_recipient_by_id(missing, **ok)

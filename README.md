@@ -193,6 +193,7 @@ Not built or not yet checked in real conditions:
 - A provider callback endpoint for delivery and bounce events, and reading inbound replies
 - A way to share the evidence video with the authority (only documents are attached to the email today)
 - Frontend screens for review, approval, sending and tracking
-- Phase 7: verified escalation rules and reminders, a security review, and a supervised pilot
+- Phase 7.4-7.5: a security review and a supervised pilot; first verified level-2 rule and recipient
+  (escalation is built but refuses to work until a person adds them), reminders for levels above 1
 - Consent and privacy text in the interface: complaint text goes to the AI provider, and voice recordings go
   to the speech provider

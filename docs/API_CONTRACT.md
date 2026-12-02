@@ -120,7 +120,7 @@ citizen confirms the exact complaint, recipient and attachments. Another user's 
     their SHA-256 but not attached.
 - POST /complaints/{id}/submissions  header `Idempotency-Key: <8-128 chars: letters, digits . _ : ->`
   body {"send_hash": "<64 chars from the preview>", "confirm": true}
-  - 201 submission {id, complaint_id, status, reference, recipient_name, recipient_email,
+  - 201 submission {id, complaint_id, level, escalation_id, status, reference, recipient_name, recipient_email,
     recipient_source_url, recipient_verified_on, attachments, sent_at, error_code, created_at,
     acknowledged, delivery_problem, events}. The complaint becomes `submitted` and is locked for good.
   - The same key again: 200 with the stored result and nothing is sent again. If that attempt had
@@ -132,12 +132,14 @@ citizen confirms the exact complaint, recipient and attachments. Another user's 
     502 the provider did not accept it (`{message, submission_id}`, details never shown);
     503 no verified recipient for this DISCOM and category, or email is not configured
 - GET /complaints/{id}/submissions -> 200 [submission, ...] every attempt, oldest first, with events
+  - `level` is 1 for the first complaint and 2 or more for an escalation (`escalation_id` is then set).
   - `status: sent` means the provider accepted it. `acknowledged` is true only when an
     `official_acknowledged` event exists. `delivery_problem` is true after a bounce.
 - POST /complaints/{id}/acknowledgements  body {"kind": "official_acknowledged" | "official_reply",
   "official_reference": "<optional, 100 chars>", "note": "<optional, 1000 chars>"}
   - 201 event {id, kind, source: "citizen_reported", official_reference, note, created_at}
   - 409 nothing has been sent yet; 422 any other kind. This is the citizen's own report, shown as such.
+  - It is recorded on the latest level that was sent (after an escalation, on the escalation).
   - Provider events (`delivered`, `bounced`) have no public endpoint yet: a provider callback needs
     signature checking first.
 
@@ -151,3 +153,47 @@ an endpoint.
     rule_source_url, rule_verified_on, email_status, created_at}
   - `email_status` is about the optional email copy to the citizen: `sent`, `failed`, `skipped` or
     `pending`. The notice exists either way. The response never holds the complaint text or any address.
+
+## Escalation (Phase 7.3, needs login)
+Taking a complaint to the next verified authority. It goes through the same steps as the first complaint:
+draft, explicit approval bound to a hash, then a previewed, confirmed, idempotent send. Nothing is created,
+approved or sent except by the citizen's own request. Another user's complaint or escalation is `404`.
+It needs a verified rule AND a verified recipient for the next level (see DECISIONS.md); with none, nothing
+can be escalated.
+
+- GET /complaints/{id}/escalation-eligibility -> 200 {can_escalate, next_level, blockers: [..],
+  previous_authority_name, response_days, due_at, next_authority_name, delivery_problem,
+  existing_escalation_id}. Creates nothing.
+  - `blockers`: `not_submitted`, `no_verified_rule`, `no_next_authority`, `not_due`, `reply_recorded`,
+    `no_verified_recipient`.
+- POST /complaints/{id}/escalations  body {"note": "<optional, 1000 chars>"} -> 201 escalation (a draft)
+  - Sends nothing. Asking again for the same level returns the existing one with 200.
+  - 404 not your complaint; 409 not eligible (`{message, blockers}`) or nothing sent yet; 422 note too long
+- GET /complaints/{id}/escalations -> 200 [escalation, ...] by level
+- GET /escalations/{id} -> 200 escalation: {id, complaint_id, level, status: draft|approved|submitted, note,
+  facts, review_hash, blockers, delivery_problem, approved_at, created_at}
+  - `facts`: {level, previous_reference, previous_sent_at, previous_authority_name,
+    previous_response_days, previous_due_at, previous_rule_id, previous_source_url,
+    previous_verified_on, next_rule_id, next_authority_name}: exactly what the message will say. Once
+    approved or sent it is the approved copy, never today's rules. `review_hash` changes whenever the facts
+    or the note change; it is null when the facts cannot be built (then `blockers` says why).
+- PATCH /escalations/{id}  body {"note": "<text or null>"} -> 200 escalation. Only a draft: 409 otherwise.
+- POST /escalations/{id}/approve  body {"review_hash": "<64 chars>", "confirm": true,
+  "no_reply_confirmed": true} -> 200 escalation with `status: approved`, now locked
+  - `no_reply_confirmed` is the citizen's own statement that no reply has been received: that sentence is
+    sent to the authority. 422 if either flag is not true.
+  - 409 not a draft, not eligible any more (`{message, blockers}`, e.g. a reply was recorded), or the
+    hash is stale (the facts or note changed after the review)
+- POST /escalations/{id}/reopen -> 200 escalation back to `draft`; 409 unless approved or while a send is
+  pending. Approval has to be given again.
+- GET /escalations/{id}/submission-preview -> 200 {escalation_status, level, recipient, attachments,
+  can_submit, blockers, send_hash}
+  - `blockers` can contain `not_approved`, `already_submitted`, `submission_in_progress`,
+    `approval_outdated`, the eligibility items above, and the approval items of the complaint.
+- POST /escalations/{id}/submissions  header `Idempotency-Key`, body {"send_hash", "confirm": true}
+  - Same behaviour and error codes as the first submission (201, replay 200, 409/422/429/502), plus 409
+    `{message, blockers}` when the escalation is no longer justified at send time, and 503 when the rule's
+    recipient is no longer a verified match. 201 returns a submission with `level` 2 or more.
+  - The complaint stays `submitted`; the escalation becomes `submitted`. One live submission per complaint
+    and level.
+- Nothing reminds about levels above 1 yet, and an escalation is not sent automatically.

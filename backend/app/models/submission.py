@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -27,6 +28,8 @@ EVENT_SOURCES = ("provider", "citizen_reported", "reviewer")
 class Submission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """One attempt to send an approved complaint to an official recipient.
 
+    One row per attempt per level: level 1 is the first complaint, a higher level is an escalation.
+
     `sent` means the email provider accepted the message. It does NOT mean the authority received,
     registered or accepted the complaint: that is only ever shown by a `SubmissionEvent`.
 
@@ -40,12 +43,19 @@ class Submission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("status IN ('pending', 'sent', 'failed')", name="status_valid"),
         CheckConstraint("status != 'sent' OR sent_at IS NOT NULL", name="sent_has_time"),
+        CheckConstraint("level >= 1", name="level_valid"),
+        # Level 1 is the first complaint; any higher level exists only for an escalation.
+        CheckConstraint(
+            "(level = 1 AND escalation_id IS NULL) OR (level > 1 AND escalation_id IS NOT NULL)",
+            name="escalation_matches_level",
+        ),
         UniqueConstraint("complaint_id", "idempotency_key", name="uq_submissions_complaint_key"),
-        # At most one live submission per complaint: a failed attempt may be retried, a pending
-        # or sent one may not be duplicated.
+        # At most one live submission per complaint and level: a failed attempt may be retried,
+        # a pending or sent one may not be duplicated.
         Index(
             "uq_submissions_one_live",
             "complaint_id",
+            "level",
             unique=True,
             postgresql_where=text("status IN ('pending', 'sent')"),
             sqlite_where=text("status IN ('pending', 'sent')"),
@@ -57,6 +67,11 @@ class Submission(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="RESTRICT"), index=True, nullable=False
+    )
+    # 1 = the first complaint; 2 and up = an escalation (then `escalation_id` is set).
+    level: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    escalation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("escalations.id", ondelete="RESTRICT"), nullable=True
     )
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)

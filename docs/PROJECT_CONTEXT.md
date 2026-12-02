@@ -13,9 +13,9 @@ Submission: Never without explicit citizen approval; only to a verified recipien
 Security: A CA Number alone never grants access to complaint history.
 Aadhaar: Not required for MVP.
 
-Current phase: Phase 7 in progress (7.1 rules file merged; 7.2 reminders done, pending merge); Phases 0-6 merged
-Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen), Phase 6 submission (verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements), Phase 7.1 verified rules file and loader, Phase 7.2 reminders (notice to the citizen only)
+Current phase: Phase 7 in progress (7.1, 7.2 merged; 7.3 escalation done, pending merge); Phases 0-6 merged
+Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen), Phase 6 submission (verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements), Phase 7.1 verified rules file and loader, Phase 7.2 reminders (notice to the citizen only), Phase 7.3 escalation (next-level draft through the same approval and idempotent send)
 Current task: none
 Tests: see docs/BUILD_STATUS.md
-Next task: add a first verified recipient and send one real test email (see docs/BUILD_STATUS.md), then Phase 7.3 (escalation) or the frontend screens. Before public use: real OTP provider, live-tested AI and speech keys, reviewer action for the assisted alternative, provider callback endpoint, a way to share the video
+Next task: add a first verified recipient and send one real test email (see docs/BUILD_STATUS.md), then Phase 7.4 (security review) or the frontend screens. Before public use: real OTP provider, live-tested AI and speech keys, reviewer action for the assisted alternative, provider callback endpoint, a way to share the video
 Important decisions: See docs/DECISIONS.md

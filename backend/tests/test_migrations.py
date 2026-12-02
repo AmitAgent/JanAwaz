@@ -20,6 +20,7 @@ TABLES = {
     "submissions",
     "submission_events",
     "reminders",
+    "escalations",
 }
 
 
@@ -284,3 +285,124 @@ def test_migration_0007_adds_reminders_and_rules(tmp_path):
     assert "reminders" not in set(inspect(create_engine(url)).get_table_names())
     with create_engine(url).begin() as conn:  # the submitted complaint is untouched
         assert conn.execute(text("SELECT status FROM complaints")).scalar() == "submitted"
+
+
+def test_migration_0008_adds_escalations_and_levels(tmp_path):
+    import uuid
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    url = f"sqlite:///{tmp_path / 'm8.db'}"
+    cfg = _config(url)
+
+    command.upgrade(cfg, "0007")
+    engine = create_engine(url)
+    assert "escalations" not in set(inspect(engine).get_table_names())
+
+    uid, cid, sid = uuid.uuid4().hex, uuid.uuid4().hex, uuid.uuid4().hex
+    now, h = "2026-12-02 00:00:00", "a" * 64
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (id, is_active, created_at, updated_at) VALUES (:i, 1, :n, :n)"
+            ),
+            {"i": uid, "n": now},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO complaints (id, user_id, status, approved_at, approved_hash, "
+                "created_at, updated_at) VALUES (:c, :u, 'submitted', :n, :h, :n, :n)"
+            ),
+            {"c": cid, "u": uid, "n": now, "h": h},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO submissions (id, complaint_id, user_id, idempotency_key, status, "
+                "reference, approved_hash, send_hash, recipient_id, recipient_name, "
+                "recipient_email, attachment_manifest, sent_at, created_at, updated_at) VALUES "
+                "(:s, :c, :u, 'key-00000001', 'sent', 'JA-1', :h, :h, 'r', 'R', 'r@example.org', "
+                "'[]', :n, :n, :n)"
+            ),
+            {"s": sid, "c": cid, "u": uid, "n": now, "h": h},
+        )
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    assert "escalations" in set(inspect(engine).get_table_names())
+    with engine.begin() as conn:  # the existing submission became level 1 with no escalation
+        row = conn.execute(text("SELECT level, escalation_id FROM submissions")).one()
+    assert tuple(row) == (1, None)
+
+    def escalation(level: int = 2, status: str = "draft", proof: bool = False) -> str:
+        eid = uuid.uuid4().hex
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO escalations (id, complaint_id, user_id, level, from_submission_id,"
+                    " "
+                    "status, approved_at, approved_hash, approved_facts, created_at, updated_at) "
+                    "VALUES (:e, :c, :u, :lv, :s, :st, :at, :ah, :af, :n, :n)"
+                ),
+                {"e": eid, "c": cid, "u": uid, "lv": level, "s": sid, "st": status, "n": now,
+                 "at": now if proof else None, "ah": h if proof else None,
+                 "af": "{}" if proof else None},
+            )  # fmt: skip
+        return eid
+
+    def submission(level: int, status: str, escalation_id: str | None) -> str:
+        subid = uuid.uuid4().hex
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO submissions (id, complaint_id, user_id, level, escalation_id, "
+                    "idempotency_key, status, reference, approved_hash, send_hash, recipient_id, "
+                    "recipient_name, recipient_email, attachment_manifest, sent_at, created_at, "
+                    "updated_at) VALUES (:i, :c, :u, :lv, :e, :k, :st, :ref, :h, :h, 'r', 'R', "
+                    "'r@example.org', '[]', :sent, :n, :n)"
+                ),
+                {"i": subid, "c": cid, "u": uid, "lv": level, "e": escalation_id,
+                 "k": f"k-{subid}", "st": status, "ref": f"JA-{subid[:10]}", "h": h, "n": now,
+                 "sent": now if status == "sent" else None},
+            )  # fmt: skip
+        return subid
+
+    eid = escalation()
+    with pytest.raises(IntegrityError):
+        escalation()  # one escalation per complaint and level
+    with pytest.raises(IntegrityError):
+        escalation(level=1)
+    with pytest.raises(IntegrityError):
+        escalation(level=3, status="approved")  # no proof of approval
+    escalation(level=3, status="approved", proof=True)
+
+    with pytest.raises(IntegrityError):
+        submission(2, "sent", None)  # an escalation message must point at an escalation
+    with pytest.raises(IntegrityError):
+        submission(1, "failed", eid)  # the first complaint cannot
+    with pytest.raises(IntegrityError):
+        submission(1, "pending", None)  # a second live level-1 row
+    level2 = submission(2, "sent", eid)  # a live level-2 row next to the live level-1 row
+    with pytest.raises(IntegrityError):
+        submission(2, "pending", eid)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO submission_events (id, submission_id, kind, source, created_at) "
+                "VALUES (:i, :s, 'official_reply', 'citizen_reported', :n)"
+            ),
+            {"i": uuid.uuid4().hex, "s": level2, "n": now},
+        )
+
+    command.downgrade(cfg, "0007")
+    engine = create_engine(url)
+    inspector = inspect(engine)
+    assert "escalations" not in set(inspector.get_table_names())
+    assert {"level", "escalation_id"}.isdisjoint(
+        c["name"] for c in inspector.get_columns("submissions")
+    )
+    with engine.begin() as conn:  # escalation data is removed; the first complaint is untouched
+        assert conn.execute(text("SELECT COUNT(*) FROM submissions")).scalar() == 1
+        assert conn.execute(text("SELECT COUNT(*) FROM submission_events")).scalar() == 0
+        assert conn.execute(text("SELECT status FROM complaints")).scalar() == "submitted"
+    command.upgrade(cfg, "head")  # and it can go up again

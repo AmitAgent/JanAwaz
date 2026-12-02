@@ -116,7 +116,11 @@ def _candidates(db: Session) -> list[tuple[Complaint, Submission]]:
     rows = db.execute(
         select(Complaint, Submission)
         .join(Submission, Submission.complaint_id == Complaint.id)
-        .where(Complaint.status == "submitted", Submission.status == "sent")
+        .where(
+            Complaint.status == "submitted",
+            Submission.status == "sent",
+            Submission.level == REMINDER_LEVEL,  # an escalation's clock is not a reminder's
+        )
         .order_by(Submission.sent_at)
     ).all()
     return [(c, s) for c, s in rows]

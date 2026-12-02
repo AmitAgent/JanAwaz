@@ -46,7 +46,9 @@ the recipient copied from the recipients file (`recipient_id`, `recipient_name`,
 whether it was attached), `reference` (the case reference `JA-...` placed in the subject and body),
 `provider`, `provider_message_id`, `error_code` (a short code, never provider details) and `sent_at`.
 Rules in the database: `(complaint_id, idempotency_key)` is unique, `sent` needs `sent_at`, and a partial
-unique index allows at most one `pending` or `sent` row per complaint (any number of `failed` ones).
+unique index allows at most one `pending` or `sent` row per complaint AND level (any number of `failed`
+ones). Since 7.3: `level` (1 = the first complaint, 2 and up = an escalation) and `escalation_id` (set exactly
+when `level` > 1, enforced by `ck_submissions_escalation_matches_level`).
 
 ## submission_events (Phase 6)
 Append-only facts after sending. `kind`: `delivered`, `bounced`, `official_acknowledged`,
@@ -62,6 +64,15 @@ A notice to the citizen that a verified response time has passed. `complaint_id`
 `failed`, `skipped`), `error_code` (short code only) and `provider_message_id` describe the optional email
 copy. One reminder per complaint and level (`uq_reminders_complaint_level`), so nobody is reminded twice.
 Never sent to an authority.
+
+## escalations (Phase 7.3)
+A citizen's request to take a complaint to the next verified authority. `complaint_id`, `user_id`, `level`
+(2 to 5), `from_submission_id` (the sent submission one level down), `note` (the citizen's own text, editable
+while a draft), `status` (`draft`, `approved`, `submitted`). Approval proof: `approved_at`, `approved_hash`
+(over the facts, the note and the complaint's approved hash) and `approved_facts` (a copy of exactly what
+was approved, so a later rules change cannot rewrite history). A database check requires all three for any
+status other than `draft`. One escalation per complaint and level (`uq_escalations_complaint_level`). The
+message that goes out is a `submissions` row with `level` = this level and `escalation_id` = this row.
 
 ## otp_challenges (Authentication)
 One login code sent to a contact. `kind`, `contact_hash` and `code_hash` (both HMAC-SHA256, so no phone

@@ -73,6 +73,8 @@ class SubmissionOut(BaseModel):
 
     id: uuid.UUID
     complaint_id: uuid.UUID
+    level: int  # 1 = the first complaint, 2 and up = an escalation
+    escalation_id: uuid.UUID | None
     status: str
     reference: str
     recipient_name: str
@@ -99,6 +101,8 @@ def _out(view: svc.SubmissionView) -> SubmissionOut:
     return SubmissionOut(
         id=s.id,
         complaint_id=s.complaint_id,
+        level=s.level,
+        escalation_id=s.escalation_id,
         status=s.status,
         reference=s.reference,
         recipient_name=s.recipient_name,

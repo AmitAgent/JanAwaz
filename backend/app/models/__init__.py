@@ -3,6 +3,7 @@ from app.models.auth_session import AuthSession
 from app.models.complaint import Complaint
 from app.models.connection import Connection
 from app.models.contact_method import ContactMethod
+from app.models.escalation import Escalation
 from app.models.evidence_exception import EvidenceException
 from app.models.media_asset import MediaAsset
 from app.models.otp_challenge import OtpChallenge
@@ -17,6 +18,7 @@ __all__ = [
     "Complaint",
     "Connection",
     "ContactMethod",
+    "Escalation",
     "EvidenceException",
     "MediaAsset",
     "OtpChallenge",

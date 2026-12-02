@@ -212,3 +212,41 @@
 - Phase 7.2: there is no scheduler yet. `python -m app.jobs.send_reminders [--dry-run]` is run by hand or
   from cron; a scheduler belongs with the pilot slice. Without a working email sender the in-app
   reminders are still created.
+- Phase 7.3: escalation is a request by the citizen, never automatic. The citizen asks for a draft
+  (`POST /complaints/{id}/escalations`), reviews the facts, approves, previews and confirms the send. The
+  first complaint's rules all apply again: approval bound to a hash, previewed `send_hash`, a `pending` row
+  committed before sending, an `Idempotency-Key`, one live submission per complaint AND level (database rule).
+- Phase 7.3: when an escalation is allowed. The complaint was sent (`sent`), the verified chain reaches the
+  level that was sent AND the next one (`escalation_chain`, a level is never skipped), the sent level's
+  `response_days` counted from that submission's `sent_at` have passed (exactly at the deadline counts), the
+  citizen has not recorded an `official_reply` on that submission, and the next level's rule names a
+  verified recipient. Otherwise it is refused with a reason (`not_submitted`, `no_verified_rule`,
+  `no_next_authority`, `not_due`, `reply_recorded`, `no_verified_recipient`). It is checked again at
+  approval and at send time, so a reply recorded after the draft still stops it.
+- Phase 7.3: a recorded reply blocks escalation, because the message says no reply was received.
+  `official_acknowledged` does not block (an acknowledgement is not a response), as in 7.2. A citizen who is
+  unhappy with a reply has no path yet: that is a different statement and needs its own wording and review.
+  A delivery bounce does not block; it is shown as `delivery_problem`.
+- Phase 7.3: the escalation message states that "the consumer states that no reply has been received". The
+  approval therefore needs an explicit `no_reply_confirmed: true` from the citizen, next to `confirm: true`.
+  JanAwaz cannot know whether an authority replied by some other channel, and does not claim to.
+- Phase 7.3: the facts of the message are computed from the verified rules at review time and covered by
+  `review_hash`; `approved_facts` keeps a copy of exactly what was approved. A rules-file change between
+  review, approval and send makes the hash stale (409) rather than silently changing the message. The sent
+  history shows the approved copy, never today's rules.
+- Phase 7.3: the next office is the `recipient_id` named by the next level's rule. The recipients file gains
+  an optional `level` (default 1, 1-5). A rule's recipient must exist, be of the same DISCOM, cover the
+  category and have exactly that level, or there is no escalation (503 at send time). The first-complaint
+  lookup (`resolve_recipient`) only considers level 1, so adding a level-2 office to the file cannot make
+  the first submission ambiguous.
+- Phase 7.3: the escalation email carries a new case reference and the earlier one, the previous authority,
+  its response days with the official source and date checked, the due date, the citizen's optional note
+  (up to 1000 characters, their own words), the full complaint and the same evidence manifest and document
+  attachments. Videos are still not attached. It does not carry the citizen's phone or email. Audit events
+  hold ids, level and hashes only, never the note or the complaint text.
+- Phase 7.3: the complaint stays `submitted`; the escalation row has its own `draft` / `approved` /
+  `submitted` status. The citizen's later acknowledgement or reply report attaches to the latest level that
+  was sent. Reminders still cover level 1 only and ignore level 2+ submissions (so an escalation cannot
+  restart or duplicate the level-1 clock).
+- Phase 7.3: the downgrade of migration `0008` deletes escalations and the submissions (and events) made
+  from them: they cannot exist without the new columns.

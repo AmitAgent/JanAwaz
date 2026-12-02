@@ -10,6 +10,7 @@ File format (JSON):
         "id": "sbpdcl-central",            # short unique id
         "discom": "SBPDCL",                 # SBPDCL | NBPDCL
         "categories": ["*"],                # "*" = any category, or a list from the category list
+        "level": 1,                         # optional, default 1; 2+ = an escalation office
         "name": "Name of the office",
         "email": "address@example.org",
         "official_source_url": "https://...",   # the official page the address was checked against
@@ -34,6 +35,7 @@ from app.services.complaint_categories import CATEGORIES
 logger = logging.getLogger("janawaz.recipients")
 
 DEFAULT_FILE = Path(__file__).resolve().parents[1] / "data" / "recipients.json"
+MAX_LEVEL = 5
 _EMAIL_RE = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
 
@@ -46,6 +48,7 @@ class Recipient:
     id: str
     discom: str
     categories: tuple[str, ...]
+    level: int
     name: str
     email: str
     official_source_url: str | None
@@ -74,6 +77,9 @@ def _parse(entry: dict) -> Recipient:
         or any(c != "*" and c not in CATEGORIES for c in categories)
     ):
         raise ValueError("categories must be a non-empty list of known categories or '*'")
+    level = entry.get("level", 1)
+    if type(level) is not int or not 1 <= level <= MAX_LEVEL:
+        raise ValueError(f"level must be a whole number from 1 to {MAX_LEVEL}")
     name = str(entry.get("name") or "").strip()
     if not name:
         raise ValueError("missing name")
@@ -97,6 +103,7 @@ def _parse(entry: dict) -> Recipient:
         id=rid,
         discom=discom,
         categories=tuple(categories),
+        level=level,
         name=name,
         email=email,
         official_source_url=source,
@@ -141,15 +148,36 @@ def _label(entry: object) -> str:
     return str(entry.get("id")) if isinstance(entry, dict) else "?"
 
 
-def resolve_recipient(*, discom: str, category: str) -> Recipient:
-    """The one verified recipient for this DISCOM and category.
+def resolve_recipient(*, discom: str, category: str, level: int = 1) -> Recipient:
+    """The one verified recipient for this DISCOM, category and level (default: first authority).
 
     A recipient for the exact category beats a catch-all ('*'). If two recipients tie, the answer
-    is "unavailable": JanAwaz does not guess between them.
+    is "unavailable": JanAwaz does not guess between them. Escalation offices carry `level` 2 or
+    more, so they are never candidates for a first submission.
     """
-    candidates = [r for r in load_recipients() if r.discom == discom and r.covers(category)]
+    candidates = [
+        r
+        for r in load_recipients()
+        if r.discom == discom and r.level == level and r.covers(category)
+    ]
     specific = [r for r in candidates if "*" not in r.categories]
     pool = specific or candidates
     if len(pool) != 1:
         raise RecipientUnavailable("No single verified recipient for this DISCOM and category")
     return pool[0]
+
+
+def resolve_recipient_by_id(
+    recipient_id: str | None, *, discom: str, category: str, level: int
+) -> Recipient:
+    """The verified recipient that a rule names for an escalation level.
+
+    Fail closed: the id must exist, belong to the same DISCOM, cover the category and be marked
+    for exactly this level. Anything else is "unavailable"; nothing is guessed or substituted.
+    """
+    for r in load_recipients():
+        if r.id == recipient_id:
+            if r.discom == discom and r.level == level and r.covers(category):
+                return r
+            break
+    raise RecipientUnavailable("The rule's recipient is not a verified match for this level")

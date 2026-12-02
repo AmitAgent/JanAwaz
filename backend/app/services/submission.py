@@ -220,7 +220,9 @@ def _inspect(db: Session, *, user_id: uuid.UUID, complaint_id: uuid.UUID) -> Pre
         send_hash = _send_hash(complaint.approved_hash, recipient, manifest)
     live = db.scalar(
         select(Submission.id).where(
-            Submission.complaint_id == complaint.id, Submission.status.in_(("pending", "sent"))
+            Submission.complaint_id == complaint.id,
+            Submission.level == 1,
+            Submission.status.in_(("pending", "sent")),
         )
     )
     if live and "already_submitted" not in blockers:
@@ -320,7 +322,7 @@ def submit(
         )
     )
     if existing is not None:
-        if existing.send_hash != send_hash:
+        if existing.level != 1 or existing.send_hash != send_hash:
             raise IdempotencyKeyReused("This Idempotency-Key was used for a different confirmation")
         return SubmitResult(existing, replayed=True)
 
@@ -482,11 +484,13 @@ def list_submissions(
     return views
 
 
-def _live_sent(db: Session, complaint_id: uuid.UUID) -> Submission | None:
+def latest_sent(db: Session, complaint_id: uuid.UUID) -> Submission | None:
+    """The sent submission at the highest level: the authority the citizen is now waiting on."""
     return db.scalar(
-        select(Submission).where(
-            Submission.complaint_id == complaint_id, Submission.status == "sent"
-        )
+        select(Submission)
+        .where(Submission.complaint_id == complaint_id, Submission.status == "sent")
+        .order_by(Submission.level.desc())
+        .limit(1)
     )
 
 
@@ -503,7 +507,7 @@ def record_citizen_event(
     if kind not in CITIZEN_EVENT_KINDS:
         raise SubmissionError("Unsupported event kind")
     _own_complaint(db, user_id=user_id, complaint_id=complaint_id)
-    sent = _live_sent(db, complaint_id)
+    sent = latest_sent(db, complaint_id)
     if sent is None:
         raise NoSentSubmission("Nothing has been sent for this complaint yet")
     event = SubmissionEvent(
