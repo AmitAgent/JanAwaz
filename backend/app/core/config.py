@@ -47,6 +47,21 @@ class Settings(BaseSettings):
     speech_timeout_seconds: float = 120.0
     speech_max_requests_per_hour: int = 10
 
+    # Phase 6: submission by email. "console" is development only (nothing is really sent).
+    email_sender: str = "console"  # "console" | "smtp"
+    email_from: str = ""
+    email_reply_to: str = ""  # where the authority's replies should go (JanAwaz inbox)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    smtp_timeout_seconds: float = 30.0
+    # JSON file of verified official recipients. Empty = the packaged (empty) default file.
+    recipients_file: str = ""
+    submission_max_per_hour: int = 5
+    email_max_attachment_bytes: int = 15 * 1024 * 1024
+
 
 @lru_cache
 def get_settings() -> Settings:

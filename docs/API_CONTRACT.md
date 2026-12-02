@@ -39,7 +39,7 @@ Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+
 - GET /complaints -> 200 [complaint, ...] (yours, newest first)
 - GET /complaints/{id} -> 200 complaint; 404 if missing or not yours
 - complaint = {id, connection_id, status, category, title, description, created_at, approved_at}
-  (`status` is `draft` or `approved`; `approved_at` is null for drafts)
+  (`status` is `draft`, `approved` or `submitted`; `approved_at` is null for drafts)
 
 - PATCH /complaints/{id}  body: any of {category, title, description}; only the fields sent change
   (send null to clear). category is one of: no_power, voltage_fluctuation, billing, meter, transformer,
@@ -104,3 +104,39 @@ All endpoints need a logged-in user (see Authentication). Another user's complai
 
 Accepted formats (checked from the file's bytes): video mp4, mov, webm; audio webm, ogg, mp3, wav, m4a;
 document pdf, jpeg, png. Default limits: video 200 MB (3 per complaint), audio 25 MB (5), document 15 MB (10).
+
+## Submission (Phase 6, needs login)
+
+Only an `approved` complaint can be sent, only to a verified official recipient, and only after the
+citizen confirms the exact complaint, recipient and attachments. Another user's complaint is `404`.
+
+- GET /complaints/{id}/submission-preview -> 200 {complaint_status, recipient: {id, name, email,
+  official_source_url, verified_on} | null, attachments: [{kind, content_type, size_bytes, sha256,
+  attached}], can_submit, blockers: [..], send_hash}
+  - `blockers` can contain `not_approved`, `already_submitted`, `submission_in_progress`,
+    `approval_outdated`, `no_verified_recipient`, and the approval items (`connection`, `category`,
+    `title`, `description`, `evidence`). `send_hash` is null when there is no recipient.
+  - Only documents are attached to the email (up to 15 MB in total). Videos and audio are listed with
+    their SHA-256 but not attached.
+- POST /complaints/{id}/submissions  header `Idempotency-Key: <8-128 chars: letters, digits . _ : ->`
+  body {"send_hash": "<64 chars from the preview>", "confirm": true}
+  - 201 submission {id, complaint_id, status, reference, recipient_name, recipient_email,
+    recipient_source_url, recipient_verified_on, attachments, sent_at, error_code, created_at,
+    acknowledged, delivery_problem, events}. The complaint becomes `submitted` and is locked for good.
+  - The same key again: 200 with the stored result and nothing is sent again. If that attempt had
+    failed: 409 (use a new key to retry). If it is still pending: 409.
+  - 404 not your complaint; 409 not approved, already submitted, approval no longer matches, recipient or
+    content changed since the preview (`send_hash` is stale), or another submission is in progress;
+    422 missing/invalid key, key reused for a different confirmation, `confirm` not true, or the
+    complaint is no longer ready (`{message, missing}`); 429 hourly limit (`Retry-After`);
+    502 the provider did not accept it (`{message, submission_id}`, details never shown);
+    503 no verified recipient for this DISCOM and category, or email is not configured
+- GET /complaints/{id}/submissions -> 200 [submission, ...] every attempt, oldest first, with events
+  - `status: sent` means the provider accepted it. `acknowledged` is true only when an
+    `official_acknowledged` event exists. `delivery_problem` is true after a bounce.
+- POST /complaints/{id}/acknowledgements  body {"kind": "official_acknowledged" | "official_reply",
+  "official_reference": "<optional, 100 chars>", "note": "<optional, 1000 chars>"}
+  - 201 event {id, kind, source: "citizen_reported", official_reference, note, created_at}
+  - 409 nothing has been sent yet; 422 any other kind. This is the citizen's own report, shown as such.
+  - Provider events (`delivered`, `bounced`) have no public endpoint yet: a provider callback needs
+    signature checking first.

@@ -118,3 +118,53 @@
   convention prefixed an already-prefixed name). `0005` drops it by that exact name with `op.f()` and recreates
   it as `ck_complaints_status_valid`; downgrade restores the old name so the schema matches `0004` exactly.
   Use short names, or `op.f()` for exact ones, in later migrations.
+- Phase 6: the plan file was a stub, so the scope follows the roadmap line (verified recipient, submission
+  adapter, email, acknowledgements; milestone: traceable and idempotent) and the project rules.
+- Phase 6: recipients are never guessed. A recipient exists only if a person added it to the recipients
+  file (`backend/app/data/recipients.json`, or `RECIPIENTS_FILE`) with: `id`, `discom`, `categories`
+  (`["*"]` or a list), `name`, `email`, `official_source_url` (https, the official page it was checked
+  against), `verified_on` (ISO date), `verified_by`, `active: true`. An incomplete or malformed entry is
+  ignored (and logged), never repaired. The packaged file is empty, so nothing can be sent until a person
+  has checked a real address. An exact-category recipient beats a `*` one; a tie is refused, not guessed.
+  `test_only: true` entries (no source needed) work only with `APP_ENV=development`.
+- Phase 6: the citizen confirms the exact complaint AND recipient. `GET .../submission-preview` returns a
+  `send_hash` over the approved content hash, the recipient and the attachment manifest.
+  `POST .../submissions` needs that hash and `confirm: true`. If the recipient file or anything else
+  changed since the citizen looked, it answers 409 and sends nothing.
+- Phase 6: everything is checked again at send time: still `approved`, the evidence rule (as Phase 5
+  planned), and that the content still matches the hash the citizen approved. Approval alone is not enough.
+- Phase 6: idempotent and duplicate-proof. A required `Idempotency-Key` header. A `pending` row is
+  committed BEFORE sending. A partial unique index allows one live (`pending` or `sent`) submission per
+  complaint. The same key returns the stored result and never sends again; a failed attempt can only be
+  retried with a new key. If the server stops between the provider accepting the email and our database
+  update, the row stays `pending` and blocks a second send. That is the safe direction (no duplicate), but
+  it needs a manual check with the provider. A reconcile step is not built.
+- Phase 6: `sent` means the email provider accepted the message. It is never shown as the authority having
+  received, registered or accepted the complaint. Acknowledgement is a separate `submission_events` row.
+  Today only the citizen can report it (`citizen_reported`) and it is shown as the citizen's report.
+  `delivered` is not an acknowledgement; `bounced` sets `delivery_problem`.
+- Phase 6: no public provider-callback endpoint yet. `record_provider_event()` exists and is tested, but a
+  callback endpoint needs the chosen provider's signature check first, so it is left out rather than
+  built unauthenticated. Inbound replies are not read either.
+- Phase 6: email adapter like the other adapters. `ConsoleEmailSender` is development only (keeps the
+  message in memory, logs the header). `SmtpEmailSender` uses the standard library (STARTTLS, login) and
+  works with any SMTP relay; it is tested with a mocked SMTP only, never a live server. Fail closed (503)
+  otherwise. Errors become a short code (`smtp_error`, `unexpected_error`); provider details are never
+  stored or shown.
+- Phase 6: the email says who JanAwaz is (an independent platform, not part of any government body or
+  electricity company, in English and Hindi) and that the consumer wrote and approved the complaint. It
+  carries a case reference `JA-<12 hex>` in the subject and body, and `Reply-To` is `EMAIL_REPLY_TO`. The
+  wording is a first draft: have it read by someone who knows how DISCOM offices write and read.
+- Phase 6: attachments. Only documents (bills, photos of documents) are attached, up to 15 MB in total
+  (`EMAIL_MAX_ATTACHMENT_BYTES`). Videos and audio are too large for email: they are listed with their
+  SHA-256 and "not attached". The authority therefore cannot see the video yet. Sharing it needs a
+  short-lived signed link or an agreed channel, which is a decision for later.
+- Phase 6: the citizen's phone or email is NOT put in the email. The complaint text may contain it if the
+  citizen wrote it. Whether the authority needs a contact route, and the consent for sharing one, is an
+  open product question.
+- Phase 6: limit of 5 submission attempts per user per hour (assumption, counted from
+  `submission.attempted` audit rows, failed attempts included). Audit events hold ids, the reference, the
+  provider and short codes only, never the complaint text or the acknowledgement note.
+- Phase 6: `submitted` is final. Reopen only works from `approved`, edits and uploads need `draft`, so a
+  sent complaint cannot be changed or taken back. A database check requires approval proof for any status
+  other than `draft`. The old `approved_has_proof` check was replaced by `nondraft_has_proof` in `0006`.

@@ -17,6 +17,8 @@ TABLES = {
     "evidence_exceptions",
     "otp_challenges",
     "auth_sessions",
+    "submissions",
+    "submission_events",
 }
 
 
@@ -129,7 +131,7 @@ def test_migration_0005_adds_approval_columns_and_rules(tmp_path):
             {"c": cid, "u": uid, "n": now},
         )
 
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0005")
     engine = create_engine(url)
     cols = {c["name"] for c in inspect(engine).get_columns("complaints")}
     assert {"approved_at", "approved_hash"} <= cols
@@ -156,3 +158,57 @@ def test_migration_0005_adds_approval_columns_and_rules(tmp_path):
     assert _check_names(engine) == before  # the exact earlier schema is back
     with engine.begin() as conn:  # approved complaints become drafts again
         assert conn.execute(text("SELECT status FROM complaints")).scalar() == "draft"
+
+
+def test_migration_0006_adds_submission_tables_and_rules(tmp_path):
+    import uuid
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    url = f"sqlite:///{tmp_path / 'm6.db'}"
+    cfg = _config(url)
+
+    command.upgrade(cfg, "0005")
+    engine = create_engine(url)
+    assert not {"submissions", "submission_events"} & set(inspect(engine).get_table_names())
+    before = _check_names(engine)
+
+    uid, cid = uuid.uuid4().hex, uuid.uuid4().hex
+    now = "2026-12-02 00:00:00"
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (id, is_active, created_at, updated_at) VALUES (:i, 1, :n, :n)"
+            ),
+            {"i": uid, "n": now},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO complaints (id, user_id, status, approved_at, approved_hash, "
+                "created_at, updated_at) VALUES (:c, :u, 'approved', :n, :h, :n, :n)"
+            ),
+            {"c": cid, "u": uid, "n": now, "h": "a" * 64},
+        )
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    assert {"submissions", "submission_events"} <= set(inspect(engine).get_table_names())
+    assert {"ck_complaints_status_valid", "ck_complaints_nondraft_has_proof"} <= _check_names(
+        engine
+    )
+    assert "ck_complaints_approved_has_proof" not in _check_names(engine)
+
+    with engine.begin() as conn:  # the approved complaint survived untouched
+        assert conn.execute(text("SELECT status FROM complaints")).scalar() == "approved"
+        # 'submitted' is now allowed, and still needs the approval proof.
+        conn.execute(text("UPDATE complaints SET status = 'submitted'"))
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(text("UPDATE complaints SET approved_hash = NULL"))
+
+    command.downgrade(cfg, "0005")
+    engine = create_engine(url)
+    assert not {"submissions", "submission_events"} & set(inspect(engine).get_table_names())
+    assert _check_names(engine) == before  # the exact earlier schema is back
+    with engine.begin() as conn:  # submitted complaints go back to approved
+        assert conn.execute(text("SELECT status FROM complaints")).scalar() == "approved"

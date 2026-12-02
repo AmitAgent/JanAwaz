@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "notes": "Verified official recipients for complaint emails. Empty on purpose: nothing may be sent until a person has checked a recipient against an official source and added it here. Never guess an address. See docs/DECISIONS.md (Phase 6) for the fields.",
+  "recipients": []
+}
