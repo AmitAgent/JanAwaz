@@ -28,3 +28,26 @@
 - Phase 3: Starlette buffers multipart uploads to a temp file before the handler runs, so the size limit is
   enforced after receipt. Set a request-size limit at the reverse proxy before any public deployment.
 - Phase 3: no virus scanning, transcoding or thumbnails yet. AI use of media is Phase 4.
+- Auth: login is by one-time code to an email or mobile number; no passwords. The first successful
+  login creates the account. Aadhaar is not involved.
+- Auth: codes are 6 digits, single use, valid 10 minutes, 5 attempts, 60 s between requests, 5 requests
+  per hour per contact. These numbers are assumptions (the plan text is not in the repo); change them in
+  `app/core/config.py`.
+- Auth: the attempt counter is spent with an atomic UPDATE before the code is compared, so parallel
+  guesses cannot exceed the limit. Every verify failure (wrong, expired, used, locked, unknown contact,
+  inactive user) returns the same 400 message.
+- Auth: contacts and codes are stored in `otp_challenges` only as HMAC-SHA256 hashes keyed by
+  `AUTH_SECRET`. Session tokens are 32 random bytes; only their SHA-256 is stored. `contact_methods.value`
+  stays plaintext because we must send to it; encrypting it at rest is still open.
+- Auth: sessions are opaque bearer tokens in the `Authorization` header (7 days), not cookies. This avoids
+  CSRF, but the frontend must keep the token somewhere (memory or sessionStorage); revisit httpOnly cookies
+  if XSS risk is a concern.
+- Auth: outside `APP_ENV=development` the app refuses to issue codes unless `AUTH_SECRET` is 32+ random
+  characters and a real sender is configured. The console sender (prints the code to the server log)
+  is development only. No real SMS/email provider exists yet.
+- Auth: `POST /auth/otp/request` answers 202 whether or not the contact has an account. A 429 only
+  reflects that contact's own request history, so it reveals nothing about accounts.
+- Auth: not done yet: per-IP rate limiting (put it at the reverse proxy or add later), session listing
+  and "log out everywhere", cleanup of old challenges and sessions.
+- Auth: complaint endpoints were added minimally (create draft, list, get) because media upload needs a
+  draft to exist. Submission and approval stay in Phases 5-6. Another user's complaint or connection is 404.

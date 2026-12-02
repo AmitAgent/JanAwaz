@@ -14,6 +14,8 @@ TABLES = {
     "user_connections",
     "media_assets",
     "evidence_exceptions",
+    "otp_challenges",
+    "auth_sessions",
 }
 
 
@@ -69,3 +71,22 @@ def test_migration_0003_adds_media_tables(tmp_path):
     command.downgrade(cfg, "0002")
     tables = set(inspect(create_engine(url)).get_table_names())
     assert not {"media_assets", "evidence_exceptions"} & tables
+
+
+def test_migration_0004_adds_auth_tables(tmp_path):
+    url = f"sqlite:///{tmp_path / 'm4.db'}"
+    cfg = _config(url)
+
+    command.upgrade(cfg, "0003")
+    tables = set(inspect(create_engine(url)).get_table_names())
+    assert not {"otp_challenges", "auth_sessions"} & tables
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    assert {"otp_challenges", "auth_sessions"} <= set(inspect(engine).get_table_names())
+    uniques = {u["name"] for u in inspect(engine).get_unique_constraints("auth_sessions")}
+    assert "uq_auth_sessions_token_hash" in uniques
+
+    command.downgrade(cfg, "0003")
+    tables = set(inspect(create_engine(url)).get_table_names())
+    assert not {"otp_challenges", "auth_sessions"} & tables

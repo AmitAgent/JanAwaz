@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Complaint
@@ -42,3 +43,23 @@ def create_draft_complaint(
     )
     db.commit()
     return complaint
+
+
+def list_complaints(db: Session, *, user_id: uuid.UUID) -> list[Complaint]:
+    """All of a user's own complaints, newest first."""
+    return list(
+        db.scalars(
+            select(Complaint)
+            .where(Complaint.user_id == user_id)
+            .order_by(Complaint.created_at.desc())
+        )
+    )
+
+
+def get_own_complaint(
+    db: Session, *, user_id: uuid.UUID, complaint_id: uuid.UUID
+) -> Complaint | None:
+    """The complaint if it is the user's own, else None (same answer for missing or not yours)."""
+    return db.scalar(
+        select(Complaint).where(Complaint.id == complaint_id, Complaint.user_id == user_id)
+    )

@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.auth import router as auth_router
+from app.api.complaints import router as complaints_router
 from app.api.connections import router as connections_router
 from app.api.media import router as media_router
 from app.config import get_settings
@@ -22,5 +24,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+app.include_router(auth_router)
 app.include_router(connections_router)
+app.include_router(complaints_router)
 app.include_router(media_router)

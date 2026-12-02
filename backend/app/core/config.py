@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    app_env: str = "development"
     database_url: str = "postgresql+psycopg://janawaz:janawaz@localhost:5432/janawaz"
 
     # Phase 3: evidence media. Local disk for now; swap the storage adapter for S3 later.
@@ -18,6 +19,16 @@ class Settings(BaseSettings):
     max_videos_per_complaint: int = 3
     max_audio_per_complaint: int = 5
     max_documents_per_complaint: int = 10
+
+    # Authentication (login by one-time code). `auth_secret` signs OTP hashes; it MUST be set to a
+    # long random value outside development (the app refuses to issue codes otherwise).
+    auth_secret: str = "dev-only-insecure-secret"
+    otp_sender: str = "console"  # "console" is allowed in development only
+    otp_ttl_seconds: int = 600
+    otp_max_attempts: int = 5
+    otp_resend_cooldown_seconds: int = 60
+    otp_max_requests_per_hour: int = 5
+    session_ttl_days: int = 7
 
 
 @lru_cache

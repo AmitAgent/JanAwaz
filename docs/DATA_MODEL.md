@@ -32,8 +32,18 @@ The assisted alternative for citizens who cannot record a fresh video. One per c
 (`complaint_id` unique). `reason`, `status` (`pending_review`, `approved`, `rejected`).
 Only the request exists so far; reviewer actions come in a later phase.
 
+## otp_challenges (Authentication)
+One login code sent to a contact. `kind`, `contact_hash` and `code_hash` (both HMAC-SHA256, so no phone
+numbers, emails or usable codes are stored), `expires_at`, `attempts`, `consumed_at`. A challenge dies when
+used, replaced by a newer one, expired, or out of attempts.
+
+## auth_sessions (Authentication)
+A login. `user_id`, `token_hash` (SHA-256 of the bearer token; unique), `expires_at`, `revoked_at`.
+Deleted with the user.
+
 ## audit_events
 Append-only log: `actor_user_id`, `action`, `entity_type`, `entity_id`, `event_metadata`.
 Actions so far: `complaint.draft_created`, `connection.created`, `connection.linked`,
-`media.uploaded`, `media.deleted`, `evidence_exception.requested`. Metadata holds ids, kind, type and
-size only: never filenames, hashes, reasons or file contents.
+`media.uploaded`, `media.deleted`, `evidence_exception.requested`, `auth.otp_requested`,
+`auth.login`, `auth.logout`. Metadata holds ids, kind, type and
+size only: never filenames, hashes, reasons, file contents, phone numbers, emails or codes.

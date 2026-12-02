@@ -7,10 +7,42 @@
   - 422 for an unknown DISCOM or an invalid CA Number
   - Stateless: stores nothing and does not reveal whether the connection exists.
 
+## Authentication
+
+Login is by one-time code. Send the returned token as `Authorization: Bearer <token>` on every
+endpoint below that needs a user. Missing, malformed, unknown, expired or revoked tokens are
+`401` with `WWW-Authenticate: Bearer`.
+
+- POST /auth/otp/request  body {"kind": "email" | "mobile", "value": "<text>"}
+  - 202 {expires_in_seconds, resend_after_seconds} (same answer whether or not an account exists)
+  - 422 not a valid email or mobile; 429 too many requests (`Retry-After` seconds);
+    503 login not available (not configured, or the code could not be delivered)
+- POST /auth/otp/verify  body {kind, value, code}
+  - 200 {access_token, token_type: "bearer", expires_at, user_id}; creates the account on first login
+  - 400 {"detail": "Invalid or expired code"} for every kind of failure
+- POST /auth/logout -> 204 (revokes this token)
+- GET /auth/me -> 200 {id, preferred_language, contacts: [{kind, masked}]}
+
+Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+919876543210`.
+
+## Connections (needs login)
+
+- POST /connections  body as /connections/validate -> 200 {id, discom, ca_number_normalized}.
+  Links the connection to you; repeating it is harmless. 422 for an invalid CA Number.
+- GET /connections -> 200 [connection, ...] (only ones you linked)
+- GET /connections/{id}/complaints -> 200 [complaint, ...] (only your own); 404 if you have not linked it
+
+## Complaints (needs login)
+
+- POST /complaints  body {connection_id?, category?, title?, description?} -> 201 complaint (a draft).
+  404 if `connection_id` is not one you linked.
+- GET /complaints -> 200 [complaint, ...] (yours, newest first)
+- GET /complaints/{id} -> 200 complaint; 404 if missing or not yours
+- complaint = {id, connection_id, status, category, title, description, created_at}
+
 ## Evidence media (Phase 3)
 
-All endpoints need an authenticated user. Until login/OTP exists they answer
-`401 {"detail": "Authentication is not available yet"}`. Another user's complaint or file is always
+All endpoints need a logged-in user (see Authentication). Another user's complaint or file is always
 `404`, never `403`, so existence is not revealed. Evidence can only change while the complaint is a draft.
 
 - POST /complaints/{id}/media (multipart form: `kind` = video|audio|document, `file`,
@@ -31,6 +63,3 @@ All endpoints need an authenticated user. Until login/OTP exists they answer
 
 Accepted formats (checked from the file's bytes): video mp4, mov, webm; audio webm, ogg, mp3, wav, m4a;
 document pdf, jpeg, png. Default limits: video 200 MB (3 per complaint), audio 25 MB (5), document 15 MB (10).
-
-Endpoints that link a connection or list a user's connections and complaints need
-authenticated users. They are added once login/OTP exists, not before.
