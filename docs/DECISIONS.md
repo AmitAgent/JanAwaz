@@ -185,3 +185,30 @@
   slices do nothing for that complaint (no reminder, no escalation).
 - Phase 7: days are calendar days, counted from when a level's clock starts (`Rule.due_at`). Which event
   starts the clock (for level 1, the `sent_at` of the live submission) is decided in the reminders slice.
+- Phase 7.2: a reminder is a notice to the citizen only. It never contacts an authority and starts no
+  escalation. Notify-only was chosen so that anything that reaches an authority still goes through the
+  Phase 6 preview, approval and idempotent send (slice 7.3).
+- Phase 7.2: a complaint is reminded when it is `submitted`, its live submission is `sent`, exactly one
+  verified level-1 rule covers its DISCOM and category, and `sent_at` plus the rule's calendar days has
+  passed (due exactly at the deadline counts). The clock starts at `sent_at` (the provider accepted the
+  message), not at approval. No rule, no `sent_at`, no connection or no category means no reminder.
+- Phase 7.2: a citizen-recorded `official_reply` stops the reminder; `official_acknowledged` does not,
+  because an acknowledgement is not a response. Both are the citizen's own report.
+- Phase 7.2: one reminder per complaint per level, enforced by the database (`uq_reminders_complaint_level`).
+  The row is committed BEFORE any email is tried, so a crash or a second job run cannot remind twice. If
+  two runs race, the second gets the unique violation and counts it as already reminded. Only level 1 is
+  reminded until escalation exists.
+- Phase 7.2: the reminder copies the rule it used (rule id, authority name, days, source URL, verified
+  date, due date), so a later change to the rules file cannot rewrite what the citizen was told.
+- Phase 7.2: the row is the in-app notice. The email copy goes only to the citizen's own VERIFIED email,
+  once. `email_status` is `sent`, `failed`, `skipped` (`no_verified_email` or `email_unavailable`) or
+  `pending`. A failed email is not retried automatically (the notice still exists); a reminder left
+  `pending` by a crash needs a manual look, like a `pending` submission. A citizen with only a mobile
+  number gets the in-app notice only, because there is no real SMS provider yet.
+- Phase 7.2: the email carries the case reference, the authority, the days, the rule's official source
+  and date, and says JanAwaz has contacted no one. It does not carry the complaint title or text. Audit
+  events (`reminder.created`, `reminder.email_sent|failed|skipped`) hold ids, level, rule id and a short
+  error code only. The job prints counts only.
+- Phase 7.2: there is no scheduler yet. `python -m app.jobs.send_reminders [--dry-run]` is run by hand or
+  from cron; a scheduler belongs with the pilot slice. Without a working email sender the in-app
+  reminders are still created.

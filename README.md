@@ -27,7 +27,7 @@ still a placeholder page.
 | 4 | AI drafting and voice to text through provider adapters | Slices 1-2 done. Document and video understanding and evaluation still open |
 | 5 | Review, explicit approval bound to the exact content, locking, reopen | Done |
 | 6 | Verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements | Done |
-| 7 | Verified rules, reminders, escalation, security review, supervised pilot | Slice 1 (verified rules file and loader) done. The rest not started |
+| 7 | Verified rules, reminders, escalation, security review, supervised pilot | Slices 1-2 (verified rules, reminders) done. Escalation, security review and pilot not started |
 
 Details and the exact checks run for each phase: [`docs/BUILD_STATUS.md`](docs/BUILD_STATUS.md).
 
@@ -84,6 +84,7 @@ always `404`. Full request and response details: [`docs/API_CONTRACT.md`](docs/A
 | AI (suggestions only) | `POST /complaints/{id}/ai/draft`, `POST /media/{id}/ai/transcribe` |
 | Approval | `GET /complaints/{id}/review`, `POST /complaints/{id}/approve`, `POST /complaints/{id}/reopen` |
 | Submission | `GET /complaints/{id}/submission-preview`, `POST /complaints/{id}/submissions`, `GET /complaints/{id}/submissions`, `POST /complaints/{id}/acknowledgements` |
+| Reminders | `GET /reminders`, `GET /complaints/{id}/reminders` |
 
 ## Run locally
 
@@ -150,6 +151,20 @@ Nothing can be sent until a person adds a recipient they have checked on an offi
 `verified_on`, `verified_by` and `active: true`. Entries that are incomplete are ignored. The format and
 the rules are in [`docs/DECISIONS.md`](docs/DECISIONS.md) (Phase 6). For testing only, an entry with
 `"test_only": true` works when `APP_ENV=development`.
+
+### Sending reminders
+
+A reminder is a notice to the citizen that a verified response time has passed. It never contacts an
+authority. Nothing runs on its own yet: run the job by hand or from cron.
+
+```bash
+cd backend && source .venv/bin/activate
+python -m app.jobs.send_reminders --dry-run   # lists what would be reminded, changes nothing
+python -m app.jobs.send_reminders             # creates the reminders and emails the citizens
+```
+
+With no verified rule in the rules file, no reminder is ever created. Details are in
+[`docs/DECISIONS.md`](docs/DECISIONS.md) (Phase 7).
 
 ## Checks
 

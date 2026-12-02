@@ -55,6 +55,14 @@ means the authority acknowledged; today only the citizen can report that, and it
 `citizen_reported`, never as verified. `official_reference` is the authority's own number if the citizen
 gives it.
 
+## reminders (Phase 7.2)
+A notice to the citizen that a verified response time has passed. `complaint_id`, `user_id`,
+`submission_id`, `level` (1 for now), and a copy of the rule used: `rule_id`, `authority_name`,
+`response_days`, `due_at`, `rule_source_url`, `rule_verified_on`. `email_status` (`pending`, `sent`,
+`failed`, `skipped`), `error_code` (short code only) and `provider_message_id` describe the optional email
+copy. One reminder per complaint and level (`uq_reminders_complaint_level`), so nobody is reminded twice.
+Never sent to an authority.
+
 ## otp_challenges (Authentication)
 One login code sent to a contact. `kind`, `contact_hash` and `code_hash` (both HMAC-SHA256, so no phone
 numbers, emails or usable codes are stored), `expires_at`, `attempts`, `consumed_at`. A challenge dies when
@@ -72,5 +80,6 @@ Actions so far: `complaint.draft_created`, `connection.created`, `connection.lin
 `complaint.draft_updated` (names of the changed fields only), `ai.transcribe_requested` (provider and
 file size only), `complaint.approved` (hash only), `complaint.reopened`, `submission.attempted`,
 `submission.sent`, `submission.failed` (short error code only), `submission.event_recorded` (kind and
-source only). Metadata holds ids, kind, type and
+source only), `reminder.created` (ids, level and rule id only), `reminder.email_sent`,
+`reminder.email_failed`, `reminder.email_skipped` (short error code only). Metadata holds ids, kind, type and
 size only: never filenames, hashes, reasons, file contents, phone numbers, emails or codes.
