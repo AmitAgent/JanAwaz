@@ -9,13 +9,13 @@ Connection identifier: Unique DISCOM + normalized CA Number.
 Evidence: Fresh video required per complaint; assisted alternative goes to human review.
 Storage: MediaStorage adapter (local disk now, S3-compatible later).
 AI: Provider adapters; AI outputs are suggestions, not authorization.
-Submission: Never without explicit citizen approval.
+Submission: Never without explicit citizen approval; only to a verified recipient (never guessed); one idempotent send per complaint; `sent` is not the same as acknowledged.
 Security: A CA Number alone never grants access to complaint history.
 Aadhaar: Not required for MVP.
 
-Current phase: Phase 5 - Approval done (pending merge); Phase 4 slices 1-2 merged
-Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen)
+Current phase: Phase 6 - Submission done (pending merge); Phases 0-5 merged
+Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen), Phase 6 submission (verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements)
 Current task: none
 Tests: see docs/BUILD_STATUS.md
-Next task: Phase 6 submission (only `approved` complaints may be sent), or Phase 4 slice 3 / evaluation (see docs/phases/phase-4-ai.md). Before public use: real OTP provider, live-tested AI and speech keys, reviewer action for the assisted alternative
+Next task: add a first verified recipient and send one real test email (see docs/BUILD_STATUS.md), then Phase 7 (rules, reminders, escalation, pilot) or the frontend screens. Before public use: real OTP provider, live-tested AI and speech keys, reviewer action for the assisted alternative, provider callback endpoint, a way to share the video
 Important decisions: See docs/DECISIONS.md

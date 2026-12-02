@@ -99,7 +99,7 @@ Checks (2026-12-02): `pytest -q` 164 passed; ruff check and format clean. No sch
 migration. Live run on PostgreSQL 16: audio upload, transcript, language override, document refused,
 audit rows.
 
-## Phase 5 - Approval: DONE (pending PR merge)
+## Phase 5 - Approval: DONE (merged in PR #9)
 
 - [x] 5.1 `complaints.status` gains `approved`; `approved_at` and `approved_hash` columns, migration `0005`
 - [x] 5.2 Database rule: an approved complaint must carry `approved_at` and `approved_hash`
@@ -119,9 +119,38 @@ constraint name. Live run of the server on PostgreSQL: not-ready refused, stale 
 `confirm: false` refused (422), approve, edit and upload refused after approval (409), reopen, edit
 again, audit rows. Frontend not touched, so not run.
 
+## Phase 6 - Submission: DONE (pending PR merge)
+
+- [x] 6.1 Recipients file: verified, versioned, fail closed; the packaged file is empty (`recipients.py`)
+- [x] 6.2 Email adapter: `ConsoleEmailSender` (development only) and `SmtpEmailSender`, fail closed (503)
+- [x] 6.3 `complaints.status` gains `submitted`; tables `submissions` and `submission_events`; migration `0006`
+- [x] 6.4 `GET /complaints/{id}/submission-preview`: recipient, attachment manifest, blockers, `send_hash`
+- [x] 6.5 `POST /complaints/{id}/submissions`: needs `Idempotency-Key`, `send_hash` and `confirm: true`;
+      re-checks approval, evidence and content hash; `pending` row committed before sending; one live
+      submission per complaint (database rule); the same key never sends twice
+- [x] 6.6 Email carries a case reference, says who JanAwaz is, attaches documents (not videos)
+- [x] 6.7 `GET /complaints/{id}/submissions` and `POST /complaints/{id}/acknowledgements`
+      (citizen-reported); provider events in the service (`record_provider_event`)
+- [x] 6.8 Audit events without text, 5 attempts/hour/user, tests and docs
+- [ ] No verified recipient has been added: a person must check a real address against an official page
+- [ ] `SmtpEmailSender` has been tested against a mocked SMTP server only, never a live one
+- [ ] No provider callback endpoint (delivered/bounced) and no reading of inbound replies
+- [ ] A `pending` submission left by a crash needs a manual check (no reconcile step)
+- [ ] Frontend: no preview, send or tracking screens
+
+Checks (2026-12-02): `pytest -q` 275 passed; ruff check and format clean. `0006` upgraded, downgraded
+and re-upgraded on PostgreSQL 16 with an approved complaint in the table: it survived, `submitted`
+without proof was refused, a second live submission was refused by the unique index, a reused
+idempotency key was refused, and failed attempts next to a live one were allowed. Live run of the server
+on PostgreSQL with the development email sender: login, link connection, create complaint, upload video
+and bill, approve, preview, submit (201, one email), same key again (200, no second email), new key after
+sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend not touched, so not run.
+
 ## Next task
 
-Phase 6 (submission): sending an approved complaint, which is only allowed for `approved` complaints.
-Or Phase 4 slice 3 (document or video understanding) or the evaluation work (4.10).
-Also open: a real OTP provider, live-tested AI and speech keys, and a reviewer action for the assisted
-alternative, before public use.
+Add a first verified recipient (after checking it on an official page), then send one real test message
+through a real SMTP account to an inbox you control. After that: Phase 7 (verified rules, reminders,
+escalation, security review, supervised pilot), the frontend screens for review, approve and send, or
+Phase 4 slice 3 (document or video understanding) and the evaluation work (4.10).
+Also open: a real OTP provider, live-tested AI and speech keys, a reviewer action for the assisted
+alternative, a provider callback endpoint, and a way to share the video with the authority, before public use.

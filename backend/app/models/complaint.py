@@ -8,7 +8,7 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Complaint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """A citizen complaint: a `draft` the citizen can edit, or `approved` (locked).
+    """A citizen complaint: a `draft` the citizen can edit, `approved` (locked), or `submitted`.
 
     `connection_id` is optional: a draft may exist before the citizen picks a connection.
     The service layer only allows a connection the complaint's user has linked.
@@ -16,15 +16,19 @@ class Complaint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     `approved` means the citizen explicitly approved this exact content. `approved_at` and
     `approved_hash` record when, and the hash of what they reviewed. Only the citizen's own
     request can set them (see app/services/approval.py); nothing automated does.
+
+    `submitted` means an approved complaint was handed to the email provider (see
+    app/services/submission.py). It stays locked and cannot be reopened. It does not mean the
+    authority acknowledged it.
     """
 
     __tablename__ = "complaints"
     __table_args__ = (
-        CheckConstraint("status IN ('draft', 'approved')", name="status_valid"),
-        # An approved complaint must carry proof of the approval.
+        CheckConstraint("status IN ('draft', 'approved', 'submitted')", name="status_valid"),
+        # Anything past draft must carry proof of the citizen's approval.
         CheckConstraint(
-            "status != 'approved' OR (approved_at IS NOT NULL AND approved_hash IS NOT NULL)",
-            name="approved_has_proof",
+            "status = 'draft' OR (approved_at IS NOT NULL AND approved_hash IS NOT NULL)",
+            name="nondraft_has_proof",
         ),
     )
 

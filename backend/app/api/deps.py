@@ -16,6 +16,7 @@ from app.services.ai.speech import (
     SpeechProvider,
 )
 from app.services.auth import authenticate
+from app.services.email_sender import ConsoleEmailSender, EmailSender, SmtpEmailSender
 from app.services.otp_sender import ConsoleOtpSender, OtpSender
 from app.services.storage import LocalDiskStorage, MediaStorage
 
@@ -87,3 +88,21 @@ def get_speech_provider() -> SpeechProvider:
             timeout=settings.speech_timeout_seconds,
         )
     raise HTTPException(status_code=503, detail="Voice transcription is not available right now")
+
+
+def get_email_sender() -> EmailSender:
+    """The complaint email sender. Console is development only; fail closed otherwise."""
+    settings = get_settings()
+    if settings.email_sender == "console" and settings.app_env == "development":
+        return ConsoleEmailSender()
+    if settings.email_sender == "smtp" and settings.smtp_host and settings.email_from:
+        return SmtpEmailSender(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            from_address=settings.email_from,
+            username=settings.smtp_username,
+            password=settings.smtp_password,
+            starttls=settings.smtp_starttls,
+            timeout=settings.smtp_timeout_seconds,
+        )
+    raise HTTPException(status_code=503, detail="Sending complaints is not available right now")

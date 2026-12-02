@@ -18,10 +18,11 @@ Many users can link the same connection. A link never exposes other users' compl
 
 ## complaints
 Citizen complaint. `user_id` (required), `connection_id` (optional, Phase 2),
-`status` (`draft` or `approved`), `category`, `title`, `description`. A complaint may only use a connection
+`status` (`draft`, `approved` or `submitted`), `category`, `title`, `description`. A complaint may only use a connection
 its user has linked. Phase 5 (migration `0005`) adds `approved_at` and `approved_hash`: when the citizen
 approved, and the hash of exactly what they reviewed. A database check requires both whenever
-`status = 'approved'`. `submitted` will be added by Phase 6.
+`status` is not `draft`. Phase 6 (migration `0006`) adds `submitted`: the approved complaint was handed to
+the email provider. It stays locked and cannot be reopened.
 
 ## media_assets (Phase 3)
 A file attached to a draft complaint: `kind` is `video`, `audio` or `document`. Metadata only
@@ -34,6 +35,25 @@ on `sha256` where `kind = 'video'` means one video file can be evidence for only
 The assisted alternative for citizens who cannot record a fresh video. One per complaint
 (`complaint_id` unique). `reason`, `status` (`pending_review`, `approved`, `rejected`).
 Only the request exists so far; reviewer actions come in a later phase.
+
+## submissions (Phase 6)
+One attempt to send an approved complaint to an official recipient. `status` is `pending` (written and
+committed before anything is sent), `sent` (the email provider accepted it) or `failed`. `sent` does NOT
+mean the authority received or registered the complaint. Stores exactly what was sent: `approved_hash`
+(what the citizen approved), `send_hash` (what they confirmed: content, recipient and attachments),
+the recipient copied from the recipients file (`recipient_id`, `recipient_name`, `recipient_email`,
+`recipient_source_url`, `recipient_verified_on`), `attachment_manifest` (kind, type, size, SHA-256 and
+whether it was attached), `reference` (the case reference `JA-...` placed in the subject and body),
+`provider`, `provider_message_id`, `error_code` (a short code, never provider details) and `sent_at`.
+Rules in the database: `(complaint_id, idempotency_key)` is unique, `sent` needs `sent_at`, and a partial
+unique index allows at most one `pending` or `sent` row per complaint (any number of `failed` ones).
+
+## submission_events (Phase 6)
+Append-only facts after sending. `kind`: `delivered`, `bounced`, `official_acknowledged`,
+`official_reply`. `source`: `provider`, `citizen_reported`, `reviewer`. Only `official_acknowledged`
+means the authority acknowledged; today only the citizen can report that, and it is stored as
+`citizen_reported`, never as verified. `official_reference` is the authority's own number if the citizen
+gives it.
 
 ## otp_challenges (Authentication)
 One login code sent to a contact. `kind`, `contact_hash` and `code_hash` (both HMAC-SHA256, so no phone
@@ -50,5 +70,7 @@ Actions so far: `complaint.draft_created`, `connection.created`, `connection.lin
 `media.uploaded`, `media.deleted`, `evidence_exception.requested`, `auth.otp_requested`,
 `auth.login`, `auth.logout`, `ai.draft_requested` (provider and text length only),
 `complaint.draft_updated` (names of the changed fields only), `ai.transcribe_requested` (provider and
-file size only). Metadata holds ids, kind, type and
+file size only), `complaint.approved` (hash only), `complaint.reopened`, `submission.attempted`,
+`submission.sent`, `submission.failed` (short error code only), `submission.event_recorded` (kind and
+source only). Metadata holds ids, kind, type and
 size only: never filenames, hashes, reasons, file contents, phone numbers, emails or codes.
