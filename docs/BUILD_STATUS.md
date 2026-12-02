@@ -119,7 +119,7 @@ constraint name. Live run of the server on PostgreSQL: not-ready refused, stale 
 `confirm: false` refused (422), approve, edit and upload refused after approval (409), reopen, edit
 again, audit rows. Frontend not touched, so not run.
 
-## Phase 6 - Submission: DONE (pending PR merge)
+## Phase 6 - Submission: DONE (merged in PR #10)
 
 - [x] 6.1 Recipients file: verified, versioned, fail closed; the packaged file is empty (`recipients.py`)
 - [x] 6.2 Email adapter: `ConsoleEmailSender` (development only) and `SmtpEmailSender`, fail closed (503)
@@ -145,6 +145,19 @@ idempotency key was refused, and failed attempts next to a live one were allowed
 on PostgreSQL with the development email sender: login, link connection, create complaint, upload video
 and bill, approve, preview, submit (201, one email), same key again (200, no second email), new key after
 sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend not touched, so not run.
+
+## Phase 7 - Verified rules, reminders, escalation, pilot: IN PROGRESS
+
+- [x] 7.1 Rules file and loader: verified, fail closed, empty by default (`services/rules.py`,
+      `data/rules.json`, `RULES_FILE`); `resolve_rule`, `escalation_chain`, `Rule.due_at`; no database change
+- [ ] 7.1 No verified rule has been added: a person must check each deadline against an official page
+- [ ] 7.2 Reminders (which citizens to remind, how, and what starts the clock)
+- [ ] 7.3 Escalation (next-level draft through the same preview, approval and idempotent send)
+- [ ] 7.4 Security review
+- [ ] 7.5 Supervised pilot (runbook, feature flag, monitoring)
+
+Checks: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
+migration and no endpoint in this slice, so nothing was run against PostgreSQL. Frontend not touched.
 
 ## Next task
 

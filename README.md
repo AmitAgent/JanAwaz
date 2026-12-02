@@ -27,7 +27,7 @@ still a placeholder page.
 | 4 | AI drafting and voice to text through provider adapters | Slices 1-2 done. Document and video understanding and evaluation still open |
 | 5 | Review, explicit approval bound to the exact content, locking, reopen | Done |
 | 6 | Verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements | Done |
-| 7 | Verified rules, reminders, escalation, security review, supervised pilot | Not started |
+| 7 | Verified rules, reminders, escalation, security review, supervised pilot | Slice 1 (verified rules file and loader) done. The rest not started |
 
 Details and the exact checks run for each phase: [`docs/BUILD_STATUS.md`](docs/BUILD_STATUS.md).
 
@@ -49,6 +49,8 @@ flowchart LR
 - **A CA Number alone never gives access.** Complaints are only visible to the user who owns them.
 - **Recipients are never guessed.** A complaint can only go to an address a person has verified against an
   official page and added to the recipients file. The packaged file is empty.
+- **Deadlines are never guessed.** A response deadline or escalation level exists only if a person verified
+  it against an official page and added it to the rules file. The packaged file is empty.
 - **Sending is idempotent.** One live submission per complaint, enforced by the database. The same
   `Idempotency-Key` never sends twice.
 - **"Sent" is not "acknowledged".** `sent` means the email provider accepted the message. The authority's
@@ -138,6 +140,7 @@ Copy `.env.example` and see the comments in it. The main settings:
 | `SPEECH_PROVIDER`, `SPEECH_API_KEY`, `SPEECH_BASE_URL` | Voice to text (`fake` or `openai_whisper`; any Whisper-compatible server) |
 | `EMAIL_SENDER`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `SMTP_*` | Sending complaints (`console` or `smtp`) |
 | `RECIPIENTS_FILE` | JSON file of verified official recipients (default: the empty packaged file) |
+| `RULES_FILE` | JSON file of verified response deadlines and escalation levels (default: the empty packaged file) |
 | `MEDIA_ROOT` | Where evidence files are stored (local disk for now) |
 
 ### Adding a verified recipient

@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: float = 30.0
     # JSON file of verified official recipients. Empty = the packaged (empty) default file.
     recipients_file: str = ""
+    # JSON file of verified deadlines and escalation levels. Empty = the packaged empty file.
+    rules_file: str = ""
     submission_max_per_hour: int = 5
     email_max_attachment_bytes: int = 15 * 1024 * 1024
 
