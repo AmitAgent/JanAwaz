@@ -140,3 +140,14 @@ citizen confirms the exact complaint, recipient and attachments. Another user's 
   - 409 nothing has been sent yet; 422 any other kind. This is the citizen's own report, shown as such.
   - Provider events (`delivered`, `bounced`) have no public endpoint yet: a provider callback needs
     signature checking first.
+
+## Reminders (Phase 7.2)
+A reminder is a notice to the citizen that a verified response time has passed. It is only a notice:
+nothing was sent to the authority. Reminders are created by `python -m app.jobs.send_reminders`, not by
+an endpoint.
+- GET /reminders -> 200 [reminder, ...] the user's own reminders, newest first
+- GET /complaints/{id}/reminders -> 200 [reminder, ...]; 404 not your complaint
+  - reminder: {id, complaint_id, reference, level, authority_name, response_days, due_at,
+    rule_source_url, rule_verified_on, email_status, created_at}
+  - `email_status` is about the optional email copy to the citizen: `sent`, `failed`, `skipped` or
+    `pending`. The notice exists either way. The response never holds the complaint text or any address.

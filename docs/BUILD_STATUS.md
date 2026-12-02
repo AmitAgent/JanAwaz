@@ -151,13 +151,24 @@ sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend
 - [x] 7.1 Rules file and loader: verified, fail closed, empty by default (`services/rules.py`,
       `data/rules.json`, `RULES_FILE`); `resolve_rule`, `escalation_chain`, `Rule.due_at`; no database change
 - [ ] 7.1 No verified rule has been added: a person must check each deadline against an official page
-- [ ] 7.2 Reminders (which citizens to remind, how, and what starts the clock)
+- [x] 7.2 Reminders: `reminders` table, migration `0007`; `services/reminders.py`; job
+      `python -m app.jobs.send_reminders [--dry-run]`; `GET /reminders`, `GET /complaints/{id}/reminders`
+- [ ] 7.2 Nothing runs the job on a schedule; no real SMS (mobile-only citizens get the in-app notice only);
+      no reconcile step for a reminder left `pending` by a crash; frontend has no reminder screen
 - [ ] 7.3 Escalation (next-level draft through the same preview, approval and idempotent send)
 - [ ] 7.4 Security review
 - [ ] 7.5 Supervised pilot (runbook, feature flag, monitoring)
 
-Checks: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
-migration and no endpoint in this slice, so nothing was run against PostgreSQL. Frontend not touched.
+Checks 7.1: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
+migration and no endpoint in that slice.
+
+Checks 7.2 (2026-12-02): `pytest -q` 347 passed (28 new: service, API, job, migration); ruff check and
+format clean. `0007` upgraded, downgraded and re-upgraded on PostgreSQL 16 with a submitted complaint in
+the table: it survived; a second reminder for the same complaint and level, a bad `email_status` and
+`level` 0 were all refused by the database. Live run of the job on PostgreSQL with the development email
+sender: empty rules file (1 considered, no reminder), dry run (would remind 1, nothing written), real run
+(1 reminder, 1 email to the citizen's verified address), run again (already reminded, no second email),
+audit rows with ids only. Frontend not touched, so not run.
 
 ## Next task
 

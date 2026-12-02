@@ -6,6 +6,7 @@ from app.api.auth import router as auth_router
 from app.api.complaints import router as complaints_router
 from app.api.connections import router as connections_router
 from app.api.media import router as media_router
+from app.api.reminders import router as reminders_router
 from app.api.submissions import router as submissions_router
 from app.config import get_settings
 
@@ -32,3 +33,4 @@ app.include_router(complaints_router)
 app.include_router(ai_router)
 app.include_router(media_router)
 app.include_router(submissions_router)
+app.include_router(reminders_router)
