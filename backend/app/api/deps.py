@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import get_db
+from app.services.ai.anthropic import AnthropicProvider
+from app.services.ai.base import AiProvider
+from app.services.ai.fake import FakeProvider
 from app.services.auth import authenticate
 from app.services.otp_sender import ConsoleOtpSender, OtpSender
 from app.services.storage import LocalDiskStorage, MediaStorage
@@ -50,3 +53,17 @@ def get_otp_sender() -> OtpSender:
 
 def get_storage() -> MediaStorage:
     return LocalDiskStorage(Path(get_settings().media_root))
+
+
+def get_ai_provider() -> AiProvider:
+    """The AI provider. The fake one exists for development only; fail closed otherwise."""
+    settings = get_settings()
+    if settings.ai_provider == "fake" and settings.app_env == "development":
+        return FakeProvider()
+    if settings.ai_provider == "anthropic" and settings.ai_api_key:
+        return AnthropicProvider(
+            api_key=settings.ai_api_key,
+            model=settings.ai_model,
+            timeout=settings.ai_timeout_seconds,
+        )
+    raise HTTPException(status_code=503, detail="AI assistance is not available right now")

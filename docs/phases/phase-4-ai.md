@@ -1,3 +1,24 @@
-# Phase 4-ai
+# Phase 4 - AI
 
-See the implementation plan for tasks and acceptance criteria.
+The original plan text is not in the repo, so this file records what is being built. Correct it if the
+plan says otherwise.
+
+Principle (from PROJECT_CONTEXT): AI outputs are suggestions, never authorization. The AI never saves,
+submits or approves anything. The citizen reviews and saves their own version.
+
+## Slice 1 - provider adapter and complaint drafting: DONE (pending PR merge)
+
+- [x] 4.1 `AiProvider` interface (`app/services/ai/base.py`); `FakeProvider` (development/tests) and
+  `AnthropicProvider` (real, via the Messages API)
+- [x] 4.2 Validated `DraftSuggestion` (title, category, description, missing_details)
+- [x] 4.3 `POST /complaints/{id}/ai/draft`: returns a suggestion, saves nothing
+- [x] 4.4 `PATCH /complaints/{id}`: the citizen's edit of their draft (the "accept" step)
+- [x] 4.5 Safety: ownership, input limit, per-user hourly limit, audit without content, fail-closed provider
+- [x] 4.6 Tests and docs
+
+## Next slices (not started)
+
+- [ ] 4.7 Voice to text: transcribe uploaded audio (Hindi and other local languages) into the draft text
+- [ ] 4.8 Document understanding: pull details from uploaded bills and documents
+- [ ] 4.9 Video understanding: check evidence video content (frames, audio)
+- [ ] 4.10 Evaluate on real Hindi/Maithili/Bhojpuri complaints before trusting categories

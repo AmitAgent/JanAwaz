@@ -40,6 +40,19 @@ Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+
 - GET /complaints/{id} -> 200 complaint; 404 if missing or not yours
 - complaint = {id, connection_id, status, category, title, description, created_at}
 
+- PATCH /complaints/{id}  body: any of {category, title, description}; only the fields sent change
+  (send null to clear). category is one of: no_power, voltage_fluctuation, billing, meter, transformer,
+  line_damage, new_connection, safety_hazard, other.
+  - 200 complaint; 404 missing or not yours; 409 not a draft; 422 invalid value
+
+## AI drafting (needs login)
+
+- POST /complaints/{id}/ai/draft  body {"text": "<1-5000 chars>", "language": "<optional code, e.g. hi>"}
+  - 200 {"suggestion": {title, category, description, missing_details: [..]}, "ai_generated": true}
+  - Saves nothing. To accept it, the citizen sends the (edited) fields with `PATCH /complaints/{id}`.
+  - 404 not your complaint; 413 text over 5000 chars; 422 empty text; 429 hourly limit (`Retry-After`);
+    502 AI failed (details never shown); 503 AI not configured
+
 ## Evidence media (Phase 3)
 
 All endpoints need a logged-in user (see Authentication). Another user's complaint or file is always

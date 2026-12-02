@@ -72,7 +72,21 @@ applied, `0004` downgraded and re-applied on PostgreSQL 16 (this also covers `00
 been run on SQLite). Live run of the server on PostgreSQL: login, link connection, create complaint,
 upload document, logout, and old token refused.
 
+## Phase 4 - AI, slice 1 (provider adapter + complaint drafting): DONE (pending PR merge)
+
+- [x] 4.1 `AiProvider` interface, `FakeProvider` (development only), `AnthropicProvider`
+- [x] 4.2 Validated `DraftSuggestion`; unknown categories become `other`
+- [x] 4.3 `POST /complaints/{id}/ai/draft` (suggestion only, nothing saved)
+- [x] 4.4 `PATCH /complaints/{id}` (citizen edits own draft; the accept step)
+- [x] 4.5 Ownership, input limit (5000 chars), 20 AI requests/hour/user, audit without text, fail closed
+- [x] 4.6 Tests and docs
+- [ ] 4.7-4.10 voice to text, document and video understanding, evaluation (see `docs/phases/phase-4-ai.md`)
+- [ ] The real provider has been tested against a mocked server only, never against the live API
+
+Checks (2026-12-02): `pytest -q` 143 passed; ruff check and format clean. No schema change, so no new
+migration. Live run on PostgreSQL 16: login, Hindi draft suggestion, accept via PATCH, audit rows.
+
 ## Next task
 
-Phase 4 (AI), see `docs/phases/phase-4-ai.md`. That file is only a stub, so its tasks need to be
-written (or pasted) before work starts. Also still open: a real OTP provider before any public use.
+Phase 4 slice 2: voice to text (see `docs/phases/phase-4-ai.md`). Also open: a real OTP provider and a
+real AI API key and live test before public use.

@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
 from app.api.complaints import router as complaints_router
 from app.api.connections import router as connections_router
@@ -14,7 +15,7 @@ app = FastAPI(title="JanAwaz API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -27,4 +28,5 @@ def health() -> dict[str, str]:
 app.include_router(auth_router)
 app.include_router(connections_router)
 app.include_router(complaints_router)
+app.include_router(ai_router)
 app.include_router(media_router)
