@@ -38,12 +38,32 @@ Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+
   404 if `connection_id` is not one you linked.
 - GET /complaints -> 200 [complaint, ...] (yours, newest first)
 - GET /complaints/{id} -> 200 complaint; 404 if missing or not yours
-- complaint = {id, connection_id, status, category, title, description, created_at}
+- complaint = {id, connection_id, status, category, title, description, created_at, approved_at}
+  (`status` is `draft` or `approved`; `approved_at` is null for drafts)
 
 - PATCH /complaints/{id}  body: any of {category, title, description}; only the fields sent change
   (send null to clear). category is one of: no_power, voltage_fluctuation, billing, meter, transformer,
   line_damage, new_connection, safety_hazard, other.
   - 200 complaint; 404 missing or not yours; 409 not a draft; 422 invalid value
+
+## Approval (needs login)
+
+A complaint is never approved by anything but the citizen's own request. Another user's complaint is `404`.
+
+- GET /complaints/{id}/review -> 200 {complaint, connection: {discom, ca_number} | null,
+  media: [{id, kind, content_type, size_bytes}], evidence: {...as GET .../evidence}, ready, missing: [..],
+  review_hash}
+  - `missing` can contain `connection`, `category`, `title`, `description`, `evidence`.
+  - Read-only, works for drafts and approved complaints. The `review_hash` changes whenever the text,
+    category, connection, attached files or assisted-alternative reason change.
+- POST /complaints/{id}/approve  body {"review_hash": "<64 chars from review>", "confirm": true}
+  - 200 complaint with `status: approved` and `approved_at`. The complaint is now locked.
+  - 404 not yours; 409 not a draft, or changed since the review (review again); 422 not ready
+    (`detail` = {message, missing: [..]}), or `confirm` is not true, or the hash is malformed
+- POST /complaints/{id}/reopen -> 200 complaint back to `draft` (approval cleared, must be given again);
+  404 not yours; 409 not approved
+
+Once approved: PATCH, media upload and delete, and evidence-exception requests all answer 409.
 
 ## AI drafting (needs login)
 

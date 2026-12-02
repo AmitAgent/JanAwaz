@@ -13,9 +13,9 @@ Submission: Never without explicit citizen approval.
 Security: A CA Number alone never grants access to complaint history.
 Aadhaar: Not required for MVP.
 
-Current phase: Phase 4 - AI, slices 1-2 done (drafting, voice to text; slice 2 pending merge)
-Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text)
+Current phase: Phase 5 - Approval done (pending merge); Phase 4 slices 1-2 merged
+Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen)
 Current task: none
 Tests: see docs/BUILD_STATUS.md
-Next task: Phase 4 slice 3 (document or video understanding) or the evaluation work (see docs/phases/phase-4-ai.md). Before public use: real OTP provider, live-tested AI and speech keys
+Next task: Phase 6 submission (only `approved` complaints may be sent), or Phase 4 slice 3 / evaluation (see docs/phases/phase-4-ai.md). Before public use: real OTP provider, live-tested AI and speech keys, reviewer action for the assisted alternative
 Important decisions: See docs/DECISIONS.md
