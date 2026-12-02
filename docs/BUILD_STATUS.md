@@ -86,7 +86,20 @@ upload document, logout, and old token refused.
 Checks (2026-12-02): `pytest -q` 143 passed; ruff check and format clean. No schema change, so no new
 migration. Live run on PostgreSQL 16: login, Hindi draft suggestion, accept via PATCH, audit rows.
 
+## Phase 4 - AI, slice 2 (voice to text): DONE (pending PR merge)
+
+- [x] 4.7 `SpeechProvider` adapter, `FakeSpeechProvider` (development only), `OpenAIWhisperProvider`
+- [x] `POST /media/{id}/ai/transcribe` (own audio only; saves nothing; text cut to 5000 characters)
+- [x] 10 transcriptions/hour/user (failed calls count), audit holds provider and file size only, fail closed
+- [x] Tests and docs
+- [ ] The Whisper adapter has been tested against a mocked server only, never a live one
+- [ ] Hindi quality and the Maithili/Bhojpuri/Magahi question need real recordings (see 4.10)
+
+Checks (2026-12-02): `pytest -q` 164 passed; ruff check and format clean. No schema change, so no new
+migration. Live run on PostgreSQL 16: audio upload, transcript, language override, document refused,
+audit rows.
+
 ## Next task
 
-Phase 4 slice 2: voice to text (see `docs/phases/phase-4-ai.md`). Also open: a real OTP provider and a
-real AI API key and live test before public use.
+Phase 4 slice 3: document understanding (bills) or video understanding, or the evaluation work (4.10).
+Also open: a real OTP provider, and live-tested AI and speech keys, before public use.

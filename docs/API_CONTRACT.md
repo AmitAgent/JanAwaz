@@ -53,6 +53,14 @@ Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+
   - 404 not your complaint; 413 text over 5000 chars; 422 empty text; 429 hourly limit (`Retry-After`);
     502 AI failed (details never shown); 503 AI not configured
 
+## Voice to text (needs login)
+
+- POST /media/{media_id}/ai/transcribe  optional body {"language": "<code>"} (default `hi`)
+  - 200 {"text": "...", "language": "hi", "truncated": false, "ai_generated": true}
+  - Saves nothing. Use the text as input to `POST /complaints/{id}/ai/draft`, after the citizen has read it.
+  - 404 not your file; 422 the file is not audio, or no speech was recognized; 429 hourly limit
+    (`Retry-After`); 502 transcription failed (details never shown); 503 not configured
+
 ## Evidence media (Phase 3)
 
 All endpoints need a logged-in user (see Authentication). Another user's complaint or file is always

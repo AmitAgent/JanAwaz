@@ -10,6 +10,11 @@ from app.db.session import get_db
 from app.services.ai.anthropic import AnthropicProvider
 from app.services.ai.base import AiProvider
 from app.services.ai.fake import FakeProvider
+from app.services.ai.speech import (
+    FakeSpeechProvider,
+    OpenAIWhisperProvider,
+    SpeechProvider,
+)
 from app.services.auth import authenticate
 from app.services.otp_sender import ConsoleOtpSender, OtpSender
 from app.services.storage import LocalDiskStorage, MediaStorage
@@ -67,3 +72,18 @@ def get_ai_provider() -> AiProvider:
             timeout=settings.ai_timeout_seconds,
         )
     raise HTTPException(status_code=503, detail="AI assistance is not available right now")
+
+
+def get_speech_provider() -> SpeechProvider:
+    """The speech-to-text provider. The fake one is for development only; fail closed otherwise."""
+    settings = get_settings()
+    if settings.speech_provider == "fake" and settings.app_env == "development":
+        return FakeSpeechProvider()
+    if settings.speech_provider == "openai_whisper" and settings.speech_api_key:
+        return OpenAIWhisperProvider(
+            api_key=settings.speech_api_key,
+            base_url=settings.speech_base_url,
+            model=settings.speech_model,
+            timeout=settings.speech_timeout_seconds,
+        )
+    raise HTTPException(status_code=503, detail="Voice transcription is not available right now")
