@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     ai_max_requests_per_hour: int = 20
     ai_max_input_chars: int = 5000
 
+    # Phase 4 slice 2: voice to text. "fake" is allowed in development only.
+    speech_provider: str = "fake"  # "fake" | "openai_whisper"
+    speech_api_key: str = ""
+    speech_base_url: str = "https://api.openai.com/v1"  # any Whisper-compatible server works
+    speech_model: str = "whisper-1"
+    speech_default_language: str = "hi"
+    speech_timeout_seconds: float = 120.0
+    speech_max_requests_per_hour: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:

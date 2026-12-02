@@ -5,16 +5,22 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_ai_provider, get_current_user_id
+from app.api.deps import get_ai_provider, get_current_user_id, get_speech_provider, get_storage
 from app.db.session import get_db
+from app.services import media as media_svc
 from app.services.ai import AiOutputInvalid, AiProvider, AiProviderError, DraftSuggestion
 from app.services.ai import drafting as svc
+from app.services.ai import transcription as tsvc
+from app.services.ai.speech import SpeechProvider
+from app.services.storage import MediaStorage
 
 router = APIRouter(tags=["ai"])
 
 UserId = Annotated[uuid.UUID, Depends(get_current_user_id)]
 Db = Annotated[Session, Depends(get_db)]
 Provider = Annotated[AiProvider, Depends(get_ai_provider)]
+Speech = Annotated[SpeechProvider, Depends(get_speech_provider)]
+Storage = Annotated[MediaStorage, Depends(get_storage)]
 
 
 class DraftRequest(BaseModel):
@@ -58,3 +64,53 @@ def draft_complaint(
             status_code=502, detail="AI assistance failed. You can write the complaint yourself."
         ) from exc
     return DraftResponse(suggestion=suggestion)
+
+
+class TranscribeRequest(BaseModel):
+    language: str | None = Field(default=None, max_length=16)
+
+
+class TranscribeResponse(BaseModel):
+    """What the recording seems to say. Review and correct it before using it."""
+
+    text: str
+    language: str | None
+    truncated: bool
+    ai_generated: bool = True
+
+
+@router.post("/media/{media_id}/ai/transcribe", response_model=TranscribeResponse)
+def transcribe(
+    media_id: uuid.UUID,
+    user_id: UserId,
+    db: Db,
+    storage: Storage,
+    provider: Speech,
+    body: TranscribeRequest | None = None,
+) -> TranscribeResponse:
+    try:
+        transcript, truncated = tsvc.transcribe_media(
+            db,
+            storage,
+            provider,
+            user_id=user_id,
+            media_id=media_id,
+            language=body.language if body else None,
+        )
+    except media_svc.MediaNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except tsvc.NotAudio as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except svc.AiRateLimited as exc:
+        raise HTTPException(
+            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after)}
+        ) from exc
+    except tsvc.TranscriptEmpty as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (AiProviderError, AiOutputInvalid) as exc:
+        raise HTTPException(
+            status_code=502, detail="Transcription failed. You can type the complaint instead."
+        ) from exc
+    return TranscribeResponse(
+        text=transcript.text, language=transcript.language, truncated=truncated
+    )

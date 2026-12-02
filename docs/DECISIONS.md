@@ -73,3 +73,21 @@
 - Phase 4: default model name `claude-sonnet-5-5` (set `AI_MODEL`). The Anthropic adapter is tested with a
   mocked HTTP server only; run one real call with a real key before relying on it.
 - Phase 4: `httpx` moved from dev to runtime dependencies (the Anthropic adapter uses it).
+- Phase 4 slice 2: a transcript is a suggestion like a draft. `POST /media/{id}/ai/transcribe` returns the
+  text and saves nothing. The intended flow is audio -> transcript -> `ai/draft` -> citizen `PATCH`; the
+  citizen reads and can correct the text at each step.
+- Phase 4 slice 2: `SpeechProvider` adapter like the other adapters. `FakeSpeechProvider` is development
+  only; `OpenAIWhisperProvider` talks to any Whisper-compatible `/audio/transcriptions` server
+  (`SPEECH_BASE_URL`), so a self-hosted server can replace the hosted one. Fail closed (503) otherwise.
+- Phase 4 slice 2: default language is Hindi (`SPEECH_DEFAULT_LANGUAGE=hi`), overridable per request. Whisper
+  does not reliably support Maithili, Bhojpuri or Magahi, so those need an evaluation on real recordings
+  and probably another provider. The language list of the first users was not given: Hindi-first is an
+  assumption.
+- Phase 4 slice 2: privacy. The citizen's voice recording is sent to the speech provider. Voice is personal
+  data: get consent in the UI first, and prefer a provider or region that fits your data rules. Audit
+  events hold the provider name and file size only.
+- Phase 4 slice 2: 10 transcriptions per user per hour (assumption, counted from `ai.transcribe_requested`
+  audit rows, failed calls included). The transcript is cut at 5000 characters (the drafting limit) and
+  flagged `truncated`. The whole file is read into memory (at most 25 MB, the audio upload limit).
+- Phase 4 slice 2: no transcript is stored. If transcripts must be kept (for example as evidence or for
+  review), that needs a table, a retention rule and a consent decision first.
