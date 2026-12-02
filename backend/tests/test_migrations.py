@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect
@@ -90,3 +91,68 @@ def test_migration_0004_adds_auth_tables(tmp_path):
     command.downgrade(cfg, "0003")
     tables = set(inspect(create_engine(url)).get_table_names())
     assert not {"otp_challenges", "auth_sessions"} & tables
+
+
+def _check_names(engine) -> set[str]:
+    return {c["name"] for c in inspect(engine).get_check_constraints("complaints")}
+
+
+def test_migration_0005_adds_approval_columns_and_rules(tmp_path):
+    import uuid
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    url = f"sqlite:///{tmp_path / 'm5.db'}"
+    cfg = _config(url)
+
+    command.upgrade(cfg, "0004")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("complaints")}
+    assert not {"approved_at", "approved_hash"} & cols
+    before = _check_names(engine)
+
+    uid, cid = uuid.uuid4().hex, uuid.uuid4().hex
+    now = "2026-12-02 00:00:00"
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (id, is_active, created_at, updated_at) VALUES (:i, 1, :n, :n)"
+            ),
+            {"i": uid, "n": now},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO complaints (id, user_id, status, created_at, updated_at) "
+                "VALUES (:c, :u, 'draft', :n, :n)"
+            ),
+            {"c": cid, "u": uid, "n": now},
+        )
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("complaints")}
+    assert {"approved_at", "approved_hash"} <= cols
+    assert {"ck_complaints_status_valid", "ck_complaints_approved_has_proof"} <= _check_names(
+        engine
+    )
+    # The old, double-prefixed status constraint is gone (it only allowed 'draft').
+    assert "ck_complaints_ck_complaints_status_valid" not in _check_names(engine)
+
+    with engine.begin() as conn:  # the existing draft survived untouched
+        assert conn.execute(text("SELECT status FROM complaints")).scalar() == "draft"
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(text("UPDATE complaints SET status = 'approved'"))  # no proof
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE complaints SET status = 'approved', approved_at = :n, approved_hash = :h"),
+            {"n": now, "h": "a" * 64},
+        )
+
+    command.downgrade(cfg, "0004")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("complaints")}
+    assert not {"approved_at", "approved_hash"} & cols
+    assert _check_names(engine) == before  # the exact earlier schema is back
+    with engine.begin() as conn:  # approved complaints become drafts again
+        assert conn.execute(text("SELECT status FROM complaints")).scalar() == "draft"

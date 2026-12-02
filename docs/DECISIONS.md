@@ -91,3 +91,30 @@
   flagged `truncated`. The whole file is read into memory (at most 25 MB, the audio upload limit).
 - Phase 4 slice 2: no transcript is stored. If transcripts must be kept (for example as evidence or for
   review), that needs a table, a retention rule and a consent decision first.
+- Phase 5: the plan file was a stub, so the scope was chosen from the project rules: review, explicit
+  approval, lock, reopen. Submission is Phase 6 and is not built; there is no `submitted` status yet.
+- Phase 5: approval is bound to content. `GET .../review` returns a `review_hash` (SHA-256 over the
+  connection, category, title, description, each attached file's content hash and the assisted-alternative
+  reason). `POST .../approve` must send that same hash plus `confirm: true`. If anything changed since the
+  citizen looked, it answers 409 and approves nothing. So the citizen approves what they saw, never newer text.
+- Phase 5: approval needs a complete complaint: a linked connection, a category from the list, a title of
+  at least 5 characters, a description of at least 20 characters, and the evidence rule met (a fresh video,
+  or an approved assisted alternative). The 5 and 20 character minimums are assumptions. A citizen whose
+  assisted alternative is still pending review cannot approve yet; that is intended, and it means a reviewer
+  action is needed before that path works end to end. The evidence rule is checked at approval so the citizen
+  approves the complete package; Phase 6 should check it again at submission.
+- Phase 5: the reviewer's decision on the assisted alternative is deliberately not part of the hash. It is a
+  condition for approval, not something the citizen wrote, so a later reviewer approval does not force a
+  second review.
+- Phase 5: approved complaints are locked by the checks that already existed (edit, upload, delete and
+  assisted-alternative request all require `draft`). The database also refuses `approved` without
+  `approved_at` and `approved_hash`.
+- Phase 5: `POST .../reopen` returns an approved complaint to draft and clears the proof. It was added so a
+  citizen who spots a mistake after approving is not stuck. Approval must be given again, and it only works
+  from `approved`, so once Phase 6 adds `submitted` a sent complaint cannot be reopened.
+- Phase 5: AI cannot approve. Nothing automated calls `approve`; the AI endpoints save nothing and never
+  touch status (tested). Audit events `complaint.approved` hold a hash only, never complaint text.
+- Phase 5: migration `0001` named the status constraint `ck_complaints_ck_complaints_status_valid` (the naming
+  convention prefixed an already-prefixed name). `0005` drops it by that exact name with `op.f()` and recreates
+  it as `ck_complaints_status_valid`; downgrade restores the old name so the schema matches `0004` exactly.
+  Use short names, or `op.f()` for exact ones, in later migrations.

@@ -51,9 +51,9 @@ and re-upgrade verified on PostgreSQL 16.
 
 Checks (2026-12-01): `pytest -q` 54 passed; ruff check and format clean; `0003` upgrade and downgrade
 verified on SQLite; PostgreSQL SQL rendered offline and the partial unique index looks right.
-`0003` not yet run against a live PostgreSQL 16: do `alembic upgrade head` on the dev database.
+`0003` was later applied to PostgreSQL 16 (2026-12-02, see Authentication).
 
-## Authentication (login by one-time code): DONE (pending PR merge)
+## Authentication (login by one-time code): DONE (merged in PR #6)
 
 - [x] A.1 `otp_challenges` and `auth_sessions` tables, migration `0004`
 - [x] A.2 Contact normalization (lowercase email, E.164 mobile, bare Indian numbers get +91)
@@ -72,7 +72,7 @@ applied, `0004` downgraded and re-applied on PostgreSQL 16 (this also covers `00
 been run on SQLite). Live run of the server on PostgreSQL: login, link connection, create complaint,
 upload document, logout, and old token refused.
 
-## Phase 4 - AI, slice 1 (provider adapter + complaint drafting): DONE (pending PR merge)
+## Phase 4 - AI, slice 1 (provider adapter + complaint drafting): DONE (merged in PR #7)
 
 - [x] 4.1 `AiProvider` interface, `FakeProvider` (development only), `AnthropicProvider`
 - [x] 4.2 Validated `DraftSuggestion`; unknown categories become `other`
@@ -86,7 +86,7 @@ upload document, logout, and old token refused.
 Checks (2026-12-02): `pytest -q` 143 passed; ruff check and format clean. No schema change, so no new
 migration. Live run on PostgreSQL 16: login, Hindi draft suggestion, accept via PATCH, audit rows.
 
-## Phase 4 - AI, slice 2 (voice to text): DONE (pending PR merge)
+## Phase 4 - AI, slice 2 (voice to text): DONE (merged in PR #8)
 
 - [x] 4.7 `SpeechProvider` adapter, `FakeSpeechProvider` (development only), `OpenAIWhisperProvider`
 - [x] `POST /media/{id}/ai/transcribe` (own audio only; saves nothing; text cut to 5000 characters)
@@ -99,7 +99,29 @@ Checks (2026-12-02): `pytest -q` 164 passed; ruff check and format clean. No sch
 migration. Live run on PostgreSQL 16: audio upload, transcript, language override, document refused,
 audit rows.
 
+## Phase 5 - Approval: DONE (pending PR merge)
+
+- [x] 5.1 `complaints.status` gains `approved`; `approved_at` and `approved_hash` columns, migration `0005`
+- [x] 5.2 Database rule: an approved complaint must carry `approved_at` and `approved_hash`
+- [x] 5.3 `GET /complaints/{id}/review`: what would be sent, what is missing, and the `review_hash`
+- [x] 5.4 `POST /complaints/{id}/approve`: needs `confirm: true` and the `review_hash` the citizen reviewed
+- [x] 5.5 Readiness: connection, category, title (5+ chars), description (20+ chars), evidence rule met
+- [x] 5.6 Approved complaints are locked (edits, uploads, deletes, assisted-alternative requests refused)
+- [x] 5.7 `POST /complaints/{id}/reopen`: back to draft; the approval must be given again
+- [x] 5.8 Audit events `complaint.approved` (hash only) and `complaint.reopened`; tests and docs
+- [ ] Submission itself is Phase 6: nothing is sent anywhere yet, and there is no `submitted` status
+- [ ] Frontend: no review or approve screen yet
+
+Checks (2026-12-02): `pytest -q` 191 passed; ruff check and format clean. `0005` upgraded,
+downgraded and re-upgraded on PostgreSQL 16 with an existing draft in the table: the draft survived,
+`approved` without proof was refused by the database, and downgrade restored the exact `0004`
+constraint name. Live run of the server on PostgreSQL: not-ready refused, stale hash refused (409),
+`confirm: false` refused (422), approve, edit and upload refused after approval (409), reopen, edit
+again, audit rows. Frontend not touched, so not run.
+
 ## Next task
 
-Phase 4 slice 3: document understanding (bills) or video understanding, or the evaluation work (4.10).
-Also open: a real OTP provider, and live-tested AI and speech keys, before public use.
+Phase 6 (submission): sending an approved complaint, which is only allowed for `approved` complaints.
+Or Phase 4 slice 3 (document or video understanding) or the evaluation work (4.10).
+Also open: a real OTP provider, live-tested AI and speech keys, and a reviewer action for the assisted
+alternative, before public use.

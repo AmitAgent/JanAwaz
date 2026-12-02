@@ -17,8 +17,11 @@ Link between a user and a connection they claimed. Unique on (`user_id`, `connec
 Many users can link the same connection. A link never exposes other users' complaints.
 
 ## complaints
-Citizen complaint (drafts only so far). `user_id` (required), `connection_id` (optional, Phase 2),
-`status`, `category`, `title`, `description`. A complaint may only use a connection its user has linked.
+Citizen complaint. `user_id` (required), `connection_id` (optional, Phase 2),
+`status` (`draft` or `approved`), `category`, `title`, `description`. A complaint may only use a connection
+its user has linked. Phase 5 (migration `0005`) adds `approved_at` and `approved_hash`: when the citizen
+approved, and the hash of exactly what they reviewed. A database check requires both whenever
+`status = 'approved'`. `submitted` will be added by Phase 6.
 
 ## media_assets (Phase 3)
 A file attached to a draft complaint: `kind` is `video`, `audio` or `document`. Metadata only
