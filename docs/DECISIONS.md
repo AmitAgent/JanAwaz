@@ -168,3 +168,20 @@
 - Phase 6: `submitted` is final. Reopen only works from `approved`, edits and uploads need `draft`, so a
   sent complaint cannot be changed or taken back. A database check requires approval proof for any status
   other than `draft`. The old `approved_has_proof` check was replaced by `nondraft_has_proof` in `0006`.
+- Phase 7: the plan file is a stub, so scope follows the roadmap line (verified rules, reminders,
+  escalation, security review, supervised pilot) and the project rules. Built in slices; slice 7.1 is
+  the verified rules file only.
+- Phase 7: deadlines and escalation levels are never guessed. A rule exists only if a person added it to
+  the rules file (`backend/app/data/rules.json`, or `RULES_FILE`) with: `id`, `discom`, `categories`
+  (`["*"]` or a list), `level` (whole number 1-5; 1 = first authority), `authority_name`, `response_days`
+  (whole number of calendar days, 1-365), optional `recipient_id` (an id in the recipients file; checked
+  when escalation is built, not here), `official_source_url` (https), `verified_on` (ISO date),
+  `verified_by`, `active: true`. An incomplete or malformed entry is ignored (and logged), never
+  repaired. Booleans and strings are not accepted as numbers. The packaged file is empty.
+  An exact-category rule beats a `*` one; a tie is refused, not guessed. `test_only: true` entries (no
+  source needed) work only with `APP_ENV=development`.
+- Phase 7: `escalation_chain()` returns levels 1, 2, 3 in order and stops at the first level with no
+  single verified rule. A level is never skipped. With no rule for level 1 there is no chain, so later
+  slices do nothing for that complaint (no reminder, no escalation).
+- Phase 7: days are calendar days, counted from when a level's clock starts (`Rule.due_at`). Which event
+  starts the clock (for level 1, the `sent_at` of the live submission) is decided in the reminders slice.

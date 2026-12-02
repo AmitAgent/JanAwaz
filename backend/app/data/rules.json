@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "notes": "Verified response deadlines and escalation levels. Empty on purpose: a deadline exists only after a person has checked it against an official source and added it here. Never guess a deadline. See docs/DECISIONS.md (Phase 7) for the fields.",
+  "rules": []
+}
