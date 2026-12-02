@@ -45,5 +45,6 @@ Deleted with the user.
 Append-only log: `actor_user_id`, `action`, `entity_type`, `entity_id`, `event_metadata`.
 Actions so far: `complaint.draft_created`, `connection.created`, `connection.linked`,
 `media.uploaded`, `media.deleted`, `evidence_exception.requested`, `auth.otp_requested`,
-`auth.login`, `auth.logout`. Metadata holds ids, kind, type and
+`auth.login`, `auth.logout`, `ai.draft_requested` (provider and text length only),
+`complaint.draft_updated` (names of the changed fields only). Metadata holds ids, kind, type and
 size only: never filenames, hashes, reasons, file contents, phone numbers, emails or codes.

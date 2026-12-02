@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     otp_max_requests_per_hour: int = 5
     session_ttl_days: int = 7
 
+    # Phase 4: AI. Outputs are suggestions only. "fake" is allowed in development only.
+    ai_provider: str = "fake"  # "fake" | "anthropic"
+    ai_api_key: str = ""
+    ai_model: str = "claude-sonnet-5-5"
+    ai_timeout_seconds: float = 30.0
+    ai_max_requests_per_hour: int = 20
+    ai_max_input_chars: int = 5000
+
 
 @lru_cache
 def get_settings() -> Settings:

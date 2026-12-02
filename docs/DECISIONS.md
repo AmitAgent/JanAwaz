@@ -51,3 +51,25 @@
   and "log out everywhere", cleanup of old challenges and sessions.
 - Auth: complaint endpoints were added minimally (create draft, list, get) because media upload needs a
   draft to exist. Submission and approval stay in Phases 5-6. Another user's complaint or connection is 404.
+- Phase 4: the phase plan was not in the repo (stub), so slice 1 was chosen as: provider adapter +
+  complaint drafting. Recorded in `docs/phases/phase-4-ai.md`.
+- Phase 4: `AiProvider` adapter like `MediaStorage`. `FakeProvider` is allowed in development only;
+  outside it the API answers 503 unless `AI_PROVIDER=anthropic` and `AI_API_KEY` are set (fail closed).
+- Phase 4: AI never writes. `POST .../ai/draft` returns a suggestion and saves nothing; the citizen saves
+  their own version with `PATCH /complaints/{id}`. The AI cannot change status, connection or evidence.
+- Phase 4: the citizen's text is untrusted. It is sent inside `<complaint>` tags with an instruction not to
+  follow it, and the model's reply is parsed and validated: unknown categories become `other`, fields are
+  clamped, and nothing in the reply triggers any action.
+- Phase 4: the system prompt forbids inventing facts, and `missing_details` asks the citizen for what is
+  missing instead of guessing. The citizen must still read what they save.
+- Phase 4: privacy. The complaint text (which may contain names, addresses, phone numbers) is sent to the
+  AI provider. Tell citizens this and get consent in the UI before public use. Audit events hold the
+  provider name and text length only.
+- Phase 4: limits are assumptions: 5000 input characters, 20 AI requests per user per hour (failed calls
+  count). The limit counts `ai.draft_requested` audit rows, so no new table was needed.
+- Phase 4: complaint categories are an assumed list (`app/services/complaint_categories.py`): no_power,
+  voltage_fluctuation, billing, meter, transformer, line_damage, new_connection, safety_hazard, other.
+  Replace with the real DISCOM categories when known. Category stays a plain string column.
+- Phase 4: default model name `claude-sonnet-5-5` (set `AI_MODEL`). The Anthropic adapter is tested with a
+  mocked HTTP server only; run one real call with a real key before relying on it.
+- Phase 4: `httpx` moved from dev to runtime dependencies (the Anthropic adapter uses it).

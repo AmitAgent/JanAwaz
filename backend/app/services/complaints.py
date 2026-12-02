@@ -63,3 +63,51 @@ def get_own_complaint(
     return db.scalar(
         select(Complaint).where(Complaint.id == complaint_id, Complaint.user_id == user_id)
     )
+
+
+class DraftUpdateError(Exception):
+    pass
+
+
+class ComplaintNotEditable(DraftUpdateError):
+    """Only drafts can be edited."""
+
+
+class UnknownCategory(DraftUpdateError):
+    pass
+
+
+EDITABLE_FIELDS = ("category", "title", "description")
+
+
+def update_draft_complaint(
+    db: Session, *, user_id: uuid.UUID, complaint_id: uuid.UUID, changes: dict[str, str | None]
+) -> Complaint | None:
+    """Apply the citizen's own edits to their draft. Returns None if it is not their complaint.
+
+    This is also how an AI suggestion is accepted: the citizen sends the (possibly edited)
+    text themselves. The AI never writes to a complaint.
+    """
+    from app.services.complaint_categories import CATEGORIES
+
+    complaint = get_own_complaint(db, user_id=user_id, complaint_id=complaint_id)
+    if complaint is None:
+        return None
+    if complaint.status != "draft":
+        raise ComplaintNotEditable("Only draft complaints can be edited")
+    if changes.get("category") is not None and changes["category"] not in CATEGORIES:
+        raise UnknownCategory("Unknown category")
+    changed = [f for f in EDITABLE_FIELDS if f in changes]
+    for field in changed:
+        setattr(complaint, field, changes[field])
+    if changed:
+        record_audit_event(
+            db,
+            action="complaint.draft_updated",
+            entity_type="complaint",
+            entity_id=complaint.id,
+            actor_user_id=user_id,
+            metadata={"fields": changed},
+        )
+    db.commit()
+    return complaint
