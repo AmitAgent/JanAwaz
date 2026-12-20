@@ -27,6 +27,7 @@ _STATUS = {
     svc.DuplicateEvidence: 409,
     svc.MediaLimitReached: 409,
     svc.MediaTooLarge: 413,
+    svc.StorageQuotaReached: 413,
     svc.UnsupportedMedia: 415,
     svc.InvalidMedia: 422,
 }

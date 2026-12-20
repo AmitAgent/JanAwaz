@@ -643,6 +643,7 @@ shipped.
 | 7.1 | Verified rules | Rules file and loader; fail closed; empty by default |
 | 7.2 | Reminders | Notice to the citizen only; manual or cron job |
 | 7.3 | Escalation | Next-level draft through the same approval and idempotent send; needs a verified rule and a verified recipient for the next level |
+| 7.4 | Security review | Code review with fixes: startup checks, headers, per-address login limit, AI input fencing, abuse caps. See `docs/SECURITY_REVIEW.md`; not a penetration test |
 
 The frontend is still a placeholder page. Migrations run from `0001` to `0008`.
 
@@ -667,7 +668,7 @@ The frontend is still a placeholder page. Migrations run from `0001` to `0008`.
   offices should review.
 - A scheduler for the reminder job, and a reconcile step for a `pending` submission or reminder left
   behind by a crash.
-- Security review and supervised pilot (Phase 7.4-7.5).
+- Supervised pilot (Phase 7.5), and the open items of the security review (`docs/SECURITY_REVIEW.md`).
 - Consent and privacy text in the user interface: complaint text goes to the AI provider and voice
   recordings go to the speech provider.
 - Production deployment, monitoring, backups, retention, and incident-response validation.

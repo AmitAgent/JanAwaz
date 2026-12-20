@@ -24,6 +24,15 @@ or amounts.
 (for example exact location or since when), or an empty list."""
 
 
+_CLOSING_TAG = re.compile(r"<\s*/\s*complaint\s*>", re.IGNORECASE)
+_LANGUAGE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
+
+
+def fence_complaint(text: str) -> str:
+    """Put the citizen's text between <complaint> tags that the text itself cannot close."""
+    return f"<complaint>\n{_CLOSING_TAG.sub('[/complaint]', text)}\n</complaint>"
+
+
 class AnthropicProvider:
     name = "anthropic"
 
@@ -40,12 +49,17 @@ class AnthropicProvider:
         self._client = client or httpx.Client(timeout=timeout)
 
     def draft_complaint(self, *, text: str, language: str | None) -> DraftSuggestion:
-        hint = f"\nThe citizen's preferred language code: {language}." if language else ""
+        # Only a plain language code may enter the instructions; anything else is ignored.
+        hint = (
+            f"\nThe citizen's preferred language code: {language}."
+            if language and _LANGUAGE.match(language)
+            else ""
+        )
         body = {
             "model": self._model,
             "max_tokens": 1200,
             "system": SYSTEM_PROMPT + hint,
-            "messages": [{"role": "user", "content": f"<complaint>\n{text}\n</complaint>"}],
+            "messages": [{"role": "user", "content": fence_complaint(text)}],
         }
         try:
             response = self._client.post(

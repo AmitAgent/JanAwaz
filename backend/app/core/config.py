@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: str = "development"
+    cors_origins: str = "http://localhost:3000"
     database_url: str = "postgresql+psycopg://janawaz:janawaz@localhost:5432/janawaz"
 
     # Phase 3: evidence media. Local disk for now; swap the storage adapter for S3 later.
@@ -63,6 +64,19 @@ class Settings(BaseSettings):
     rules_file: str = ""
     submission_max_per_hour: int = 5
     email_max_attachment_bytes: int = 15 * 1024 * 1024
+
+    # Phase 7.4: hardening.
+    # Only set TRUST_PROXY_HEADERS=true behind a reverse proxy you control that overwrites
+    # X-Forwarded-For; otherwise a client could pick its own address and dodge per-address limits.
+    trust_proxy_headers: bool = False
+    auth_ip_max_requests_per_minute: int = 20  # per address, for /auth/otp/request and /verify
+    max_drafts_per_user: int = 50  # unsubmitted drafts a person may hold at once
+    max_media_bytes_per_user: int = 2 * 1024 * 1024 * 1024  # all evidence files of one person
+    max_request_body_bytes: int = 210 * 1024 * 1024  # refuse larger bodies before reading them
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache

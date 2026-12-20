@@ -162,7 +162,12 @@ sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend
 - [ ] 7.3 No reminders for levels above 1; no "unhappy with a reply" path (a recorded reply blocks escalation);
       the escalation email wording is a first draft that someone who knows DISCOM offices should read;
       no frontend screens; a `pending` escalation submission left by a crash needs a manual check
-- [ ] 7.4 Security review
+- [x] 7.4 Security review: code review of the backend, findings and open items in `docs/SECURITY_REVIEW.md`.
+      Fixed: one `Settings` class; refuse to start unsafe outside development; per-address login limit;
+      AI language and delimiter fencing; security headers; docs off outside development; 210 MB request cap;
+      50 drafts and 2 GB evidence per person; narrower CORS. No migration.
+- [ ] 7.4 Open: per-process address limiter, proxy header setting, malware scan of PDFs, consent text, encrypted
+      storage and retention, dependency scanning, purge of old sessions (see the review, items A-K); not a penetration test
 - [ ] 7.5 Supervised pilot (runbook, feature flag, monitoring)
 
 Checks 7.1: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
@@ -184,9 +189,14 @@ submission for the same level were all refused; a live level-2 row next to the l
 level-2 attempts were allowed; the downgrade deleted the escalation data and kept the first complaint.
 NOT run: a live server run (login to send) on PostgreSQL, and the frontend (not touched).
 
+Checks 7.4 (2026-12-20): `pytest -q` 447 passed (32 new, `tests/test_security.py`); ruff check and format
+clean. Live run: `APP_ENV=production` with default settings refuses to start; development server sends the
+security headers; the 21st login request within a minute from one address gets 429. Not run: PostgreSQL
+(no schema change), the frontend (not touched).
+
 ## Next task
 
-Add a first verified recipient (after checking it on an official page), then send one real test message
+Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
 through a real SMTP account to an inbox you control. After that: Phase 7 (verified rules, reminders,
 escalation, security review, supervised pilot), the frontend screens for review, approve and send, or
 Phase 4 slice 3 (document or video understanding) and the evaluation work (4.10).

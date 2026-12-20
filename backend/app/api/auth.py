@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_bearer_token, get_current_user_id, get_otp_sender
 from app.core.config import get_settings
+from app.core.security import limit_auth_by_address
 from app.db.session import get_db
 from app.models import ContactMethod, User
 from app.services import auth as svc
@@ -62,7 +63,12 @@ def mask_contact(kind: str, value: str) -> str:
     return f"{value[:3]}{'*' * max(len(value) - 7, 3)}{value[-4:]}"
 
 
-@router.post("/otp/request", response_model=OtpRequested, status_code=202)
+@router.post(
+    "/otp/request",
+    response_model=OtpRequested,
+    status_code=202,
+    dependencies=[Depends(limit_auth_by_address)],
+)
 def request_code(
     body: OtpRequest, db: Db, sender: Annotated[OtpSender, Depends(get_otp_sender)]
 ) -> OtpRequested:
@@ -84,7 +90,7 @@ def request_code(
     )
 
 
-@router.post("/otp/verify", response_model=TokenOut)
+@router.post("/otp/verify", response_model=TokenOut, dependencies=[Depends(limit_auth_by_address)])
 def verify_code(body: OtpVerify, db: Db) -> TokenOut:
     try:
         result = svc.verify_otp(db, kind=body.kind, value=body.value, code=body.code)

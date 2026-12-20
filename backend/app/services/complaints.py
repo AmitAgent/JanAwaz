@@ -1,11 +1,16 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models import Complaint
 from app.services.audit import record_audit_event
 from app.services.connections import require_linked
+
+
+class TooManyDrafts(Exception):
+    """The person already holds the maximum number of unsubmitted drafts."""
 
 
 def create_draft_complaint(
@@ -24,6 +29,13 @@ def create_draft_complaint(
     """
     if connection_id is not None:
         require_linked(db, user_id=user_id, connection_id=connection_id)
+    open_drafts = db.scalar(
+        select(func.count())
+        .select_from(Complaint)
+        .where(Complaint.user_id == user_id, Complaint.status == "draft")
+    )
+    if open_drafts >= get_settings().max_drafts_per_user:
+        raise TooManyDrafts("Too many unfinished drafts. Finish or remove one first")
     complaint = Complaint(
         user_id=user_id,
         connection_id=connection_id,
