@@ -153,6 +153,8 @@ interface Options {
   /** false for the login calls, which have no token yet. */
   auth?: boolean;
   signal?: AbortSignal;
+  /** Extra request headers, for example Idempotency-Key. */
+  headers?: Record<string, string>;
 }
 
 function detailText(detail: unknown): string {
@@ -165,7 +167,7 @@ function detailText(detail: unknown): string {
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { method = "GET", body, auth = true, signal } = options;
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(options.headers ?? {}) };
   // A file upload is sent as FormData: the browser sets its own Content-Type with the boundary.
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
@@ -328,3 +330,71 @@ export const getReview = (id: string) => api<ReviewOut>(`/complaints/${id}/revie
 export const approveComplaint = (id: string, review_hash: string) =>
   api<Complaint>(`/complaints/${id}/approve`, { method: "POST", body: { review_hash, confirm: true } });
 export const reopenComplaint = (id: string) => api<Complaint>(`/complaints/${id}/reopen`, { method: "POST" });
+
+// ---------- sending ----------
+
+export interface SendRecipient {
+  id: string;
+  name: string;
+  email: string;
+  official_source_url: string | null;
+  verified_on: string;
+}
+
+export interface SendAttachment {
+  kind: string;
+  content_type: string;
+  size_bytes: number;
+  sha256: string;
+  /** false when the file is too big to email: the email then lists its fingerprint only. */
+  attached: boolean;
+}
+
+export interface SendPreview {
+  complaint_status: string;
+  recipient: SendRecipient | null;
+  attachments: SendAttachment[];
+  can_submit: boolean;
+  /** Reasons sending is blocked. Shown as the server gives them. */
+  blockers: string[];
+  /** What the citizen confirms. The server refuses the send if anything changed since. */
+  send_hash: string | null;
+}
+
+export interface SubmissionEvent {
+  id: string;
+  kind: string;
+  source: string;
+  official_reference: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface Submission {
+  id: string;
+  complaint_id: string;
+  level: number;
+  status: string;
+  reference: string;
+  recipient_name: string;
+  recipient_email: string;
+  recipient_source_url: string | null;
+  recipient_verified_on: string | null;
+  attachments: SendAttachment[];
+  sent_at: string | null;
+  error_code: string | null;
+  created_at: string;
+  acknowledged: boolean;
+  delivery_problem: boolean;
+  events: SubmissionEvent[];
+}
+
+export const getSendPreview = (id: string) => api<SendPreview>(`/complaints/${id}/submission-preview`);
+export const listSubmissions = (id: string) => api<Submission[]>(`/complaints/${id}/submissions`);
+/** Sends the approved complaint once. The same idempotency key never sends twice. */
+export const sendComplaint = (id: string, send_hash: string, idempotencyKey: string) =>
+  api<Submission>(`/complaints/${id}/submissions`, {
+    method: "POST",
+    body: { send_hash, confirm: true },
+    headers: { "Idempotency-Key": idempotencyKey },
+  });

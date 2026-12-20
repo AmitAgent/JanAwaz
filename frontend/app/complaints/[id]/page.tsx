@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Evidence } from "@/components/Evidence";
 import { ReviewApprove } from "@/components/ReviewApprove";
+import { SendComplaint } from "@/components/SendComplaint";
 import { ErrorLine, StatusLine } from "@/components/Message";
 import { VoiceInput } from "@/components/VoiceInput";
 import {
@@ -234,6 +235,14 @@ export default function ComplaintEditor() {
       <ReviewApprove
         complaint={complaint}
         dirty={dirty}
+        onChanged={(c) => {
+          setComplaint(c);
+          setForm(toForm(c));
+          setSaved(toForm(c));
+        }}
+      />
+      <SendComplaint
+        complaint={complaint}
         onChanged={(c) => {
           setComplaint(c);
           setForm(toForm(c));
