@@ -47,6 +47,11 @@ guarantee that an authority will accept or resolve a complaint.
 20. [Success metrics](#20-success-metrics)
 21. [Contributing](#21-contributing)
 22. [Limitations](#22-limitations)
+23. [What makes JanAwaz different](#23-what-makes-janawaz-different)
+24. [Trust, provenance, and verification model](#24-trust-provenance-and-verification-model)
+25. [Release gates and pilot plan](#25-release-gates-and-pilot-plan)
+26. [Non-goals](#26-non-goals)
+27. [Product priorities](#27-product-priorities)
 
 ## 1. The problem
 
@@ -1090,6 +1095,185 @@ electricity distribution company.
     what to submit.
 -   Do not use JanAwaz to fabricate evidence, impersonate another
     person, harass officials, or publish private information.
+
+## 23. What makes JanAwaz different
+
+JanAwaz should be more than a tool that turns a paragraph into a complaint
+email. Its value is the reliable case record it helps a citizen build and
+maintain over time.
+
+### 23.1 From complaint generation to case continuity
+
+A citizen's issue may involve an application, a service connection, an
+inspection, a bill, several office visits, multiple emails, and more than
+one response. JanAwaz should connect these events without collapsing
+different applications or proceedings into one ambiguous record.
+
+### 23.2 Promise vs Proof
+
+Record what an office or representative said would happen, when it was
+said, whether it was verbal or written, and what evidence exists. Track
+completion separately from the promise. A verbal assurance is not an
+official order, and a citizen-reported completion is not automatically a
+verified outcome.
+
+### 23.3 Explain the gap between a decision and its reasons
+
+When a status message gives a generic reason, JanAwaz should show:
+
+- The exact wording present in the source.
+- What the wording explicitly establishes.
+- What it does not explain about the individual case.
+- Which referenced order, rule, or record is missing.
+- A neutral set of questions the citizen can ask for clarification.
+
+It must not invent the authority's motive or claim that a decision is
+unlawful without adequate evidence and qualified review.
+
+### 23.4 Evidence-linked communication
+
+Where practical, important statements in a draft should be traceable to a
+citizen-confirmed event or a specific document/page. The citizen should be
+able to see which statements are supported, which are their own account,
+and which remain uncertain before approving a submission.
+
+### 23.5 Submission is a chain of distinct events
+
+JanAwaz should not compress the communication lifecycle into a single
+"sent" or "resolved" label. Preserve separate records for citizen
+approval, submission attempt, provider acceptance, delivery or bounce,
+acknowledgement, official response, action taken, and outcome verification.
+
+These capabilities are product direction unless explicitly marked as
+implemented in the implementation-status section and confirmed in the
+build documentation.
+
+## 24. Trust, provenance, and verification model
+
+Every important piece of case information should make clear where it came
+from and how it is known.
+
+| Information class | Meaning | Example |
+|---|---|---|
+| Citizen-reported | Supplied by the citizen or authorized helper | "I visited the office on Monday." |
+| Document-supported | Visible in an uploaded source | A date printed on a notice |
+| System-recorded | Captured by JanAwaz from its own operation | Submission request created |
+| Provider-confirmed | Confirmed by an external service | Email provider accepted a message |
+| Authority-issued | Received from an official department channel | Written reply or order |
+| Independently verified | Checked against a defined authoritative source or review process | A rule checked against the current official notification |
+| Inference | A possible interpretation, not an established fact | A likely explanation for a status code |
+| Unknown | Information not available in the case record | The applicant-specific reason for cancellation |
+
+Do not silently promote one class into another. For example, a citizen's
+call note must not be displayed as an authority-issued decision.
+
+### Source record requirements
+
+For official material, store the issuing authority, title, document type,
+source URL or source file, jurisdiction, issue/publication date, effective
+date where known, date checked, reviewer, and verification status. Record
+supersession or expiry when known. If the current validity cannot be
+confirmed, label the source as needing review rather than presenting it
+as current law or policy.
+
+### Evidence integrity
+
+Preserve original uploads. Keep extracted text and AI summaries as
+separate derived records. Where implemented, use cryptographic hashes to
+detect changes and retain processing metadata. A hash can help show that
+a file has not changed inside the system; it does not prove that the
+original document is authentic or was issued by the claimed authority.
+
+### Approval integrity
+
+A citizen's approval must refer to the exact complaint text, recipient,
+and attachments reviewed at that time. Any material change should
+invalidate the previous approval and require a fresh review. The system
+must make the final submission preview understandable before the citizen
+confirms it.
+
+## 25. Release gates and pilot plan
+
+Do not move directly from a working local demo to a public launch. Use
+small, testable release gates.
+
+### Gate 1 — Reliable local workflow
+
+- [ ] A citizen can create and retrieve their own case.
+- [ ] Ownership and object-level authorization tests pass.
+- [ ] Evidence upload, retrieval, and deletion behave as documented.
+- [ ] Approval is invalidated when approved content or attachments change.
+- [ ] Duplicate submission requests are safely handled.
+- [ ] Development fake providers cannot be enabled accidentally in production.
+
+### Gate 2 — Safe, real integrations
+
+- [ ] Production authentication provider is configured and tested.
+- [ ] Email provider is tested end to end with delivery and bounce handling where available.
+- [ ] Recipient records are verified against official sources and reviewed periodically.
+- [ ] No production submission can use an unverified recipient.
+- [ ] Provider outages and retries are visible and do not create false success states.
+
+### Gate 3 — Citizen-facing usability and privacy
+
+- [ ] Core frontend flows are implemented, not represented by placeholder screens.
+- [ ] Consent, privacy, retention, export, and deletion explanations are visible.
+- [ ] Hindi and English workflows are tested with real users who consent to participate.
+- [ ] Keyboard and mobile usability are reviewed.
+- [ ] A citizen can understand what data is shared with external providers.
+
+### Gate 4 — Supervised pilot
+
+- [ ] Pilot scope is limited to a small, clearly stated set of Bihar electricity use cases.
+- [ ] Participants understand that JanAwaz is independent and cannot guarantee outcomes.
+- [ ] No live case is submitted without citizen review and explicit approval.
+- [ ] A human support/review path exists for uncertain or high-impact outputs.
+- [ ] Errors, user confusion, security issues, and complaints can be reported.
+- [ ] Pilot findings are reviewed before expanding the user base or adding departments.
+
+A pilot should measure whether citizens understand their next step and
+can maintain a more accurate record—not whether the platform generates
+the maximum number of complaints.
+
+## 26. Non-goals
+
+JanAwaz is not intended to:
+
+- Replace official grievance portals, regulators, courts, or public offices.
+- Guarantee that a complaint will be accepted or resolved.
+- Automatically accuse an official or infer misconduct from an incomplete record.
+- Submit complaints, appeals, or legal notices without the citizen's explicit approval.
+- Generate legal deadlines, statutory rights, recipient details, or escalation routes without verified sources.
+- Encourage mass complaints, harassment, threats, public shaming, or disclosure of private information.
+- Treat every disagreement as a legal violation.
+- Collect more personal information than the workflow needs.
+- Expand to many departments before the first domain is accurate and usable.
+
+## 27. Product priorities
+
+The recommended order is deliberately conservative:
+
+1. **Trustworthy case foundation:** ownership, permissions, evidence,
+   audit history, and reliable persistence.
+2. **Citizen-facing core workflow:** create a case, upload evidence,
+   review an AI draft, approve exact content, and track submission.
+3. **Reliable communication:** real authentication and email providers,
+   delivery/bounce events, verified recipients, and safe retries.
+4. **Document understanding:** OCR, extraction, page references, citizen
+   confirmation, and Hindi/English quality evaluation.
+5. **Case intelligence:** chronology, missing-information checks,
+   evidence-linked statements, and contradiction warnings.
+6. **Promise vs Proof:** commitments, follow-up, partial completion,
+   and evidence-backed outcome tracking.
+7. **Verified navigation:** department-specific source packs and
+   carefully reviewed grievance routes.
+8. **Expansion:** only after a supervised pilot demonstrates that the
+   initial electricity workflow is safe, understandable, and useful.
+
+Avoid adding multiple autonomous agents, complex microservices, or
+unnecessary integrations before the above workflow is dependable. A
+simple system that preserves evidence and tells the truth about status is
+more valuable than a sophisticated system that overstates what it knows.
 
 ## Project documentation
 
