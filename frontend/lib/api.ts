@@ -31,6 +31,27 @@ export interface Suggestion {
   missing_details: string[];
 }
 
+export interface MediaItem {
+  id: string;
+  complaint_id: string;
+  kind: "video" | "audio" | "document";
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface EvidenceSummary {
+  video_count: number;
+  audio_count: number;
+  document_count: number;
+  assisted_alternative_status: string | null;
+  evidence_requirement_met: boolean;
+}
+
+/** Server limits for documents (see backend settings). Shown to the citizen and checked before upload. */
+export const MAX_DOCUMENT_MB = 15;
+export const MAX_DOCUMENTS = 10;
+
 export interface OtpRequested {
   expires_in_seconds: number;
   resend_after_seconds: number;
@@ -125,7 +146,9 @@ function detailText(detail: unknown): string {
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { method = "GET", body, auth = true, signal } = options;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // A file upload is sent as FormData: the browser sets its own Content-Type with the boundary.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -136,7 +159,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       signal,
     });
   } catch (error) {
@@ -188,3 +211,13 @@ export const suggestDraft = (id: string, text: string, language: string) =>
     method: "POST",
     body: { text, language },
   });
+
+export const getEvidence = (id: string) => api<EvidenceSummary>(`/complaints/${id}/evidence`);
+export const listMedia = (id: string) => api<MediaItem[]>(`/complaints/${id}/media`);
+export const uploadDocument = (id: string, file: File) => {
+  const body = new FormData();
+  body.append("kind", "document");
+  body.append("file", file);
+  return api<MediaItem>(`/complaints/${id}/media`, { method: "POST", body });
+};
+export const deleteMedia = (mediaId: string) => api<void>(`/media/${mediaId}`, { method: "DELETE" });

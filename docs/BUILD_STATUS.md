@@ -200,7 +200,9 @@ security headers; the 21st login request within a minute from one address gets 4
 - [x] `/login` by one-time code (mobile or email, resend countdown, errors in the citizen's language)
 - [x] `/dashboard`: add an electricity connection, list connections and complaints
 - [x] `/complaints/new` and `/complaints/[id]`: draft, "Help me write it" (AI suggestion fills the form; Save is the PATCH), locked view for approved or sent
-- [ ] Evidence upload, review and approve, preview and send, reminders and escalation screens (slices 2-5, `docs/phases/frontend.md`)
+- [x] Slice 2, PR 1: evidence section on the draft page (evidence status, document upload, list, remove). Documents only: PDF, JPG, PNG, 15 MB each, 10 per complaint
+- [ ] Slice 2, next PRs: live video recording (live only, 5 minutes, no deletion of videos), voice to text
+- [ ] Review and approve, preview and send, reminders and escalation screens (slices 3-5, `docs/phases/frontend.md`)
 - [ ] Hindi text needs a native-speaker review; pages not yet checked on a real phone or with a screen reader
 
 Checks (2026-12-20): `npm run lint`, `npm run typecheck`, `npm test` (20 passed), `npm run build` clean. Real run:

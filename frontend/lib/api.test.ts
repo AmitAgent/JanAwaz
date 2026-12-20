@@ -106,3 +106,18 @@ describe("api", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("file upload", () => {
+  it("sends FormData without a JSON content type", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(201, { id: "m1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { uploadDocument } = await import("./api");
+    const file = new File(["%PDF-1.4"], "bill.pdf", { type: "application/pdf" });
+    await uploadDocument("c1", file);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toContain("/complaints/c1/media");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("kind")).toBe("document");
+    expect(init.headers["Content-Type"]).toBeUndefined();
+  });
+});
