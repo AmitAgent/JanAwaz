@@ -46,3 +46,61 @@ export function averageBrightness(rgba: ArrayLike<number>): number {
 }
 
 export const isTooDark = (average: number): boolean => average < DARK_LIMIT;
+
+/** A lens covered by a hand or cloth gives an almost single-colour picture, even in a bright room. */
+export const FLAT_LIMIT = 10;
+
+/** How much the brightness varies across the picture (standard deviation of brightness). */
+export function brightnessSpread(rgba: ArrayLike<number>): number {
+  const pixels = Math.floor(rgba.length / 4);
+  if (pixels === 0) return 0;
+  let sum = 0;
+  let sumSquares = 0;
+  for (let i = 0; i < pixels; i++) {
+    const o = i * 4;
+    const y = 0.2126 * rgba[o] + 0.7152 * rgba[o + 1] + 0.0722 * rgba[o + 2];
+    sum += y;
+    sumSquares += y * y;
+  }
+  const mean = sum / pixels;
+  return Math.sqrt(Math.max(0, sumSquares / pixels - mean * mean));
+}
+
+export const isFlat = (spread: number): boolean => spread < FLAT_LIMIT;
+
+/** The video is refused unless the face was clearly visible this many seconds in total. */
+export const MIN_FACE_SECONDS = 15;
+/** ...and the person was heard speaking this many seconds in total. */
+export const MIN_VOICE_SECONDS = 10;
+
+/** Sound level (0 to 1) above which we count the moment as speech. Quiet room noise stays below. */
+export const VOICE_LEVEL = 0.03;
+
+/** Loudness of one audio sample block. Bytes from an AnalyserNode are centred on 128. */
+export function audioLevel(bytes: ArrayLike<number>): number {
+  if (bytes.length === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const v = (bytes[i] - 128) / 128;
+    sum += v * v;
+  }
+  return Math.sqrt(sum / bytes.length);
+}
+
+export const isSpeech = (level: number): boolean => level >= VOICE_LEVEL;
+
+/**
+ * What is missing from a recording. A null measurement means this browser could not measure it
+ * (for example no audio analyser), and that is never held against the citizen.
+ */
+export function recordingProblem(
+  faceSeconds: number | null,
+  voiceSeconds: number | null,
+): "face" | "voice" | "both" | null {
+  const face = faceSeconds !== null && faceSeconds < MIN_FACE_SECONDS;
+  const voice = voiceSeconds !== null && voiceSeconds < MIN_VOICE_SECONDS;
+  if (face && voice) return "both";
+  if (face) return "face";
+  if (voice) return "voice";
+  return null;
+}

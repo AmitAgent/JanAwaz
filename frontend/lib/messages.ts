@@ -114,7 +114,7 @@ const en = {
   "evidence.type.image": "Photo",
   "video.title": "Your video",
   "video.intro":
-    "Record a short video, up to {min} minutes, in which you say who you are, what the problem is and where it is. Keep your face clearly visible, in good light. You cannot choose a file: the video must be recorded here, now.",
+    "Record a short video, up to {min} minutes, in which you say who you are, what the problem is and where it is. Keep your face clearly visible, in good light. You cannot choose a file: the video must be recorded here, now. Your face must be clearly visible for at least {face} seconds and you must be heard speaking for at least {voice} seconds, or the video is not accepted.",
   "video.script": "You can say: “My name is ___. I am complaining about ___ at ___.”",
   "video.notice":
     "JanAwaz stores your video as proof of your complaint, and software may process it. After you upload it, you cannot delete it.",
@@ -126,6 +126,10 @@ const en = {
   "video.record": "Start recording",
   "video.stop": "Stop recording",
   "video.recording": "Recording {time}. Time left {left}.",
+  "video.needFace":
+    "Your face was clearly visible for only {seen} seconds. At least {need} seconds are needed. Please record again with your face inside the oval, in good light.",
+  "video.needVoice":
+    "You were heard speaking for only {seen} seconds. At least {need} seconds are needed. Please record again and speak clearly.",
   "video.cancel": "Close camera",
   "video.again": "Record again",
   "video.use": "Use this video",
@@ -285,7 +289,7 @@ const hi: Record<MessageKey, string> = {
   "evidence.type.image": "फ़ोटो",
   "video.title": "आपका वीडियो",
   "video.intro":
-    "एक छोटा वीडियो रिकॉर्ड करें, {min} मिनट तक, जिसमें आप बताएँ कि आप कौन हैं, समस्या क्या है और कहाँ है। अपना चेहरा अच्छी रोशनी में साफ़ दिखाएँ। यहाँ फ़ाइल चुनी नहीं जा सकती: वीडियो अभी, यहीं रिकॉर्ड होना चाहिए।",
+    "एक छोटा वीडियो रिकॉर्ड करें, {min} मिनट तक, जिसमें आप बताएँ कि आप कौन हैं, समस्या क्या है और कहाँ है। अपना चेहरा अच्छी रोशनी में साफ़ दिखाएँ। यहाँ फ़ाइल चुनी नहीं जा सकती: वीडियो अभी, यहीं रिकॉर्ड होना चाहिए। आपका चेहरा कम से कम {face} सेकंड साफ़ दिखना चाहिए और आपकी आवाज़ कम से कम {voice} सेकंड सुनाई देनी चाहिए, वरना वीडियो स्वीकार नहीं होगा।",
   "video.script": "आप कह सकते हैं: “मेरा नाम ___ है। मैं ___ पर ___ की शिकायत कर रहा/रही हूँ।”",
   "video.notice":
     "जनआवाज़ आपका वीडियो आपकी शिकायत के सबूत के तौर पर सँभालकर रखता है, और सॉफ़्टवेयर उसे जाँच सकता है। अपलोड करने के बाद आप इसे मिटा नहीं सकते।",
@@ -297,6 +301,10 @@ const hi: Record<MessageKey, string> = {
   "video.record": "रिकॉर्डिंग शुरू करें",
   "video.stop": "रिकॉर्डिंग रोकें",
   "video.recording": "रिकॉर्डिंग {time}। बचा समय {left}।",
+  "video.needFace":
+    "आपका चेहरा सिर्फ़ {seen} सेकंड साफ़ दिखा। कम से कम {need} सेकंड चाहिए। कृपया फिर से रिकॉर्ड करें, चेहरा अंडाकार के अंदर और अच्छी रोशनी में रखें।",
+  "video.needVoice":
+    "आपकी आवाज़ सिर्फ़ {seen} सेकंड सुनाई दी। कम से कम {need} सेकंड चाहिए। कृपया फिर से रिकॉर्ड करें और साफ़ बोलें।",
   "video.cancel": "कैमरा बंद करें",
   "video.again": "फिर से रिकॉर्ड करें",
   "video.use": "यह वीडियो इस्तेमाल करें",

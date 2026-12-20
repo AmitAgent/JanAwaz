@@ -55,9 +55,18 @@ frontend/
   process it, and it cannot be deleted after upload. Hindi and English.
 - At most 5 minutes (`MAX_VIDEO_SECONDS`): a countdown shows and the recording stops by itself. Bitrate is
   1 Mbps video and 64 kbps audio, so 5 minutes is about 40 MB, under the backend's new 60 MB cap.
-- Face: an oval frame over the live picture, a once-a-second brightness check, and the browser's
-  `FaceDetector` where it exists. These only show a warning. They never block recording, because a power
-  cut (dark room) is a common reason for the complaint.
+- Face: an oval frame over the live picture and a once-a-second check. A second counts as "face visible"
+  when the picture is bright enough, is not a flat single-colour picture (a covered lens), and, where the
+  browser has `FaceDetector`, shows a face. A warning shows when a check fails.
+- Quality gate (owner decision, replaces the earlier "warning only"): a recording is refused unless the face
+  was visible at least 15 seconds in total (`MIN_FACE_SECONDS`) and speech was heard at least 10 seconds in
+  total (`MIN_VOICE_SECONDS`, measured with an `AnalyserNode`). The citizen sees how many seconds were
+  counted and must record again. Seconds are counted only between Start and Stop. If the browser cannot
+  measure sound, voice is not held against the citizen.
+- Limits of the gate: it runs in the browser, so a skilled person can bypass it, and without `FaceDetector`
+  (most desktop Chrome) it cannot tell a face from another bright, busy picture. A real face model or a
+  server check (Phase 4 video understanding) is still needed. People who cannot meet the gate (dark home,
+  veil, no voice) need the assisted alternative, which is not built yet.
 - After recording the citizen watches the video, then records again or uploads. Upload shows progress
   (`XMLHttpRequest`, since `fetch` cannot) and a retry button that keeps the recording.
 - `capture time` sent to the server is when recording started (`client_captured_at`).
