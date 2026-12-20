@@ -203,7 +203,8 @@ security headers; the 21st login request within a minute from one address gets 4
 - [x] Slice 2, PR 1: evidence section on the draft page (evidence status, document upload, list, remove). Documents only: PDF, JPG, PNG, 15 MB each, 10 per complaint
 - [x] Slice 2, PR 2: live video recording (camera only, 5 minutes, face frame and light warning, video cannot be deleted; backend refuses video deletion, video cap 60 MB)
 - [x] Slice 2, PR 2b: assisted-alternative request screen (citizen side; no reviewer action exists yet, so requests stay waiting)
-- [ ] Slice 2, next PRs: voice to text, then review and approve
+- [x] Slice 2, PR 3: voice to text for the first box (record, transcribe, delete the audio; fake speech provider in development)
+- [ ] Slice 2, next PRs: review and approve
 - [ ] Review and approve, preview and send, reminders and escalation screens (slices 3-5, `docs/phases/frontend.md`)
 - [ ] Hindi text needs a native-speaker review; pages not yet checked on a real phone or with a screen reader
 

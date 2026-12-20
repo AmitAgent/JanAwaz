@@ -65,6 +65,13 @@ export interface AssistedRequest {
   status: "pending_review" | "approved" | "rejected";
 }
 
+export interface Transcription {
+  text: string;
+  language: string | null;
+  truncated: boolean;
+  ai_generated: boolean;
+}
+
 export interface OtpRequested {
   expires_in_seconds: number;
   resend_after_seconds: number;
@@ -292,3 +299,13 @@ export function uploadVideo(
 
 export const requestAssisted = (id: string, reason: string) =>
   api<AssistedRequest>(`/complaints/${id}/evidence-exception`, { method: "POST", body: { reason } });
+
+export const uploadAudio = (id: string, blob: Blob, filename: string) => {
+  const body = new FormData();
+  body.append("kind", "audio");
+  body.append("file", blob, filename);
+  return api<MediaItem>(`/complaints/${id}/media`, { method: "POST", body });
+};
+
+export const transcribeMedia = (mediaId: string, language: string) =>
+  api<Transcription>(`/media/${mediaId}/ai/transcribe`, { method: "POST", body: { language } });
