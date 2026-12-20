@@ -47,6 +47,18 @@ frontend/
   allows the camera and microphone for this site only (needed in slice 2). A full content-security policy is
   not set yet: Next.js needs a nonce setup for that, planned with slice 2.
 
+## Slice 2, PR 2b: assisted alternative (citizen side)
+
+- `components/AssistedRequest.tsx`, in the evidence section while the complaint has no video. A link "I cannot
+  record a video" opens a short form: four ready reasons (dark home, cannot speak, afraid to show face,
+  phone cannot record) or the citizen's own words (10 to 1000 characters), sent to
+  `POST /complaints/{id}/evidence-exception`.
+- It then shows the status: waiting, accepted or not accepted. The text promises no time and says the
+  complaint cannot be approved until a person has read the request, and that recording a video is still possible.
+- NOT built: the reviewer action. Nobody can approve or reject a request yet, so every request stays
+  "waiting". This must exist before the pilot. A citizen cannot withdraw a request (no endpoint).
+- Reasons are stored in the language the citizen used.
+
 ## Slice 2, PR 2: live video recording
 
 - `components/VideoRecorder.tsx`, shown in the evidence section while a complaint has fewer than 3 videos.
@@ -66,15 +78,14 @@ frontend/
 - Limits of the gate: it runs in the browser, so a skilled person can bypass it, and without `FaceDetector`
   (most desktop Chrome) it cannot tell a face from another bright, busy picture. A real face model or a
   server check (Phase 4 video understanding) is still needed. People who cannot meet the gate (dark home,
-  veil, no voice) need the assisted alternative, which is not built yet.
+  veil, no voice) use the assisted alternative (PR 2b).
 - After recording the citizen watches the video, then records again or uploads. Upload shows progress
   (`XMLHttpRequest`, since `fetch` cannot) and a retry button that keeps the recording.
 - `capture time` sent to the server is when recording started (`client_captured_at`).
 - Backend: `DELETE /media/{id}` on a video now answers 403 (`VideoCannotBeDeleted`), even in a draft.
   Documents and audio can still be removed from a draft. `max_video_bytes` is now 60 MB.
 - The camera needs https. It works on `localhost`; on a phone over Wi-Fi it needs an https tunnel.
-- Not built: server check of face or spoken sentence (Phase 4 video understanding), the assisted
-  alternative screen, and how the authority sees the video. Retention period and the consent wording
+- Not built: server check of face or spoken sentence (Phase 4 video understanding), and how the authority sees the video. Retention period and the consent wording
   need a lawyer's review (see `docs/SECURITY_REVIEW.md`).
 - Checked: lint, type check, 32 unit tests, production build, 449 backend tests. NOT checked: recording in
   a real browser or on a phone.

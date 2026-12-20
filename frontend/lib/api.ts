@@ -55,6 +55,16 @@ export const MAX_DOCUMENTS = 10;
 export const MAX_VIDEO_MB = 60;
 export const MAX_VIDEOS = 3;
 
+/** Length of the reason for an assisted alternative (see backend: 10 to 1000 characters). */
+export const MIN_REASON = 10;
+export const MAX_REASON = 1000;
+
+export interface AssistedRequest {
+  id: string;
+  complaint_id: string;
+  status: "pending_review" | "approved" | "rejected";
+}
+
 export interface OtpRequested {
   expires_in_seconds: number;
   resend_after_seconds: number;
@@ -279,3 +289,6 @@ export function uploadVideo(
     xhr.send(body);
   });
 }
+
+export const requestAssisted = (id: string, reason: string) =>
+  api<AssistedRequest>(`/complaints/${id}/evidence-exception`, { method: "POST", body: { reason } });

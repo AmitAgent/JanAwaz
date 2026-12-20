@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ErrorLine, StatusLine } from "@/components/Message";
+import { AssistedRequest } from "@/components/AssistedRequest";
 import { VideoRecorder } from "@/components/VideoRecorder";
 import {
   MAX_DOCUMENTS,
@@ -106,6 +107,12 @@ export function Evidence({ complaintId }: { complaintId: string }) {
       ) : (
         <p className="muted">{t("video.limit")}</p>
       )}
+      <AssistedRequest
+        complaintId={complaintId}
+        status={summary?.assisted_alternative_status ?? null}
+        hasVideo={videos.length > 0}
+        onSent={() => void refresh().catch((e) => setError(explain(e)))}
+      />
 
       <h3>{t("evidence.docsTitle")}</h3>
       <p className="muted" id="docs-help">

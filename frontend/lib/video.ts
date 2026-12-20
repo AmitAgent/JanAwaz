@@ -104,3 +104,11 @@ export function recordingProblem(
   if (voice) return "voice";
   return null;
 }
+
+/** Why a written reason cannot be sent yet, or null when it is fine. The server checks again. */
+export function reasonProblem(reason: string, min: number, max: number): "short" | "long" | null {
+  const length = reason.trim().length;
+  if (length < min) return "short";
+  if (length > max) return "long";
+  return null;
+}
