@@ -545,7 +545,7 @@ flowchart TD
 
 ```text
 backend/    FastAPI app (api, services, models, adapters), Alembic migrations, tests
-frontend/   Next.js + TypeScript (placeholder page for now)
+frontend/   Next.js + TypeScript (login, dashboard, complaint editor; more screens in progress)
 docs/       Project context, build status, decisions, API contract, data model, phase notes
 ```
 
@@ -645,7 +645,7 @@ shipped.
 | 7.3 | Escalation | Next-level draft through the same approval and idempotent send; needs a verified rule and a verified recipient for the next level |
 | 7.4 | Security review | Code review with fixes: startup checks, headers, per-address login limit, AI input fencing, abuse caps. See `docs/SECURITY_REVIEW.md`; not a penetration test |
 
-The frontend is still a placeholder page. Migrations run from `0001` to `0008`.
+The frontend has login, dashboard and the complaint editor (slice 1 of 5, see `docs/phases/frontend.md`); evidence, review, send and tracking screens are still to come. Migrations run from `0001` to `0008`.
 
 ### Not yet complete or requiring real-world validation
 
@@ -654,7 +654,7 @@ The frontend is still a placeholder page. Migrations run from `0001` to `0008`.
   against a mocked server.
 - A first verified recipient and a first verified rule (deadline). The packaged files are empty, so
   nothing can be sent, reminded or escalated until a person adds verified entries.
-- Frontend citizen workflows; the current frontend is a placeholder.
+- Frontend citizen workflows after slice 1 (evidence, review and approve, send, tracking); Hindi text review by a native speaker; checks on real phones and with a screen reader.
 - Document understanding and evaluation.
 - Video understanding and evaluation.
 - Hindi quality evaluation on real recordings.

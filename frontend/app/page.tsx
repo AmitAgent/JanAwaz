@@ -1,15 +1,23 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+
 export default function Home() {
+  const { t } = useI18n();
+  const { ready, loggedIn } = useAuth();
   return (
-    <main>
-      <h1>JanAwaz</h1>
-      <p className="lead">
-        Your electricity complaint, written clearly and sent only when you approve it.
-      </p>
-      <p>
-        JanAwaz helps citizens in Bihar prepare complaints to SBPDCL and NBPDCL. We are an
-        independent service, not a government office.
-      </p>
-      <p className="status">Setup in progress. Complaints are not open yet.</p>
-    </main>
+    <>
+      <h1>{t("home.title")}</h1>
+      <p className="lead">{t("home.lead")}</p>
+      <p>{t("home.body")}</p>
+      <p className="note">{t("home.notice")}</p>
+      {ready && (
+        <Link className="button" href={loggedIn ? "/dashboard" : "/login"}>
+          {loggedIn ? t("home.dashboard") : t("home.start")}
+        </Link>
+      )}
+    </>
   );
 }

@@ -194,9 +194,24 @@ clean. Live run: `APP_ENV=production` with default settings refuses to start; de
 security headers; the 21st login request within a minute from one address gets 429. Not run: PostgreSQL
 (no schema change), the frontend (not touched).
 
+## Frontend slice 1 (foundation, login, dashboard, complaint editor): DONE (not yet merged)
+
+- [x] API client (`lib/api.ts`), Hindi and English text (`lib/messages.ts`, `lib/i18n.tsx`), login state (`lib/auth.tsx`)
+- [x] `/login` by one-time code (mobile or email, resend countdown, errors in the citizen's language)
+- [x] `/dashboard`: add an electricity connection, list connections and complaints
+- [x] `/complaints/new` and `/complaints/[id]`: draft, "Help me write it" (AI suggestion fills the form; Save is the PATCH), locked view for approved or sent
+- [ ] Evidence upload, review and approve, preview and send, reminders and escalation screens (slices 2-5, `docs/phases/frontend.md`)
+- [ ] Hindi text needs a native-speaker review; pages not yet checked on a real phone or with a screen reader
+
+Checks (2026-12-20): `npm run lint`, `npm run typecheck`, `npm test` (20 passed), `npm run build` clean. Real run:
+Next production server answered 200 on every page with the security headers; browser preflight from
+`http://localhost:3000` accepted; the real backend (development adapters, SQLite) driven through `lib/api.ts`:
+unauthenticated 401, bad contact 422, wrong code 400, login, bad CA Number 422, link, draft, AI suggestion,
+save, plain-language-code rule 422, unknown complaint 404, logout then 401. Not run: PostgreSQL, a browser.
+
 ## Next task
 
-Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
+Frontend slice 2 (evidence upload and voice). Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
 through a real SMTP account to an inbox you control. After that: Phase 7 (verified rules, reminders,
 escalation, security review, supervised pilot), the frontend screens for review, approve and send, or
 Phase 4 slice 3 (document or video understanding) and the evaluation work (4.10).

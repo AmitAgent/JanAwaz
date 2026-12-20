@@ -1,0 +1,190 @@
+/** The only place the frontend talks to the backend. */
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const TOKEN_KEY = "janawaz.token";
+
+export type Discom = "SBPDCL" | "NBPDCL";
+export type ComplaintStatus = "draft" | "approved" | "submitted";
+
+export interface Complaint {
+  id: string;
+  connection_id: string | null;
+  status: ComplaintStatus;
+  category: string | null;
+  title: string | null;
+  description: string | null;
+  created_at: string;
+  approved_at: string | null;
+}
+
+export interface Connection {
+  id: string;
+  discom: Discom;
+  ca_number_normalized: string;
+}
+
+export interface Suggestion {
+  title: string;
+  category: string;
+  description: string;
+  missing_details: string[];
+}
+
+export interface OtpRequested {
+  expires_in_seconds: number;
+  resend_after_seconds: number;
+}
+
+export interface TokenOut {
+  access_token: string;
+  expires_at: string;
+  user_id: string;
+}
+
+export const CATEGORIES = [
+  "no_power",
+  "voltage_fluctuation",
+  "billing",
+  "meter",
+  "transformer",
+  "line_damage",
+  "new_connection",
+  "safety_hazard",
+  "other",
+] as const;
+
+export class ApiError extends Error {
+  /** HTTP status, or 0 when the server could not be reached. */
+  status: number;
+  /** Seconds from the Retry-After header, when there is one. */
+  retryAfter: number | null;
+
+  constructor(status: number, message: string, retryAfter: number | null = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+// ---------- token storage ----------
+// The login token lives in localStorage so a citizen is not logged out every time the tab closes.
+// Pages therefore must never render untrusted HTML (React escapes text by default; we never use
+// dangerouslySetInnerHTML).
+
+export function getToken(): string | null {
+  try {
+    return globalThis.localStorage?.getItem(TOKEN_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string): void {
+  try {
+    globalThis.localStorage?.setItem(TOKEN_KEY, token);
+  } catch {
+    /* storage blocked: the person stays logged in for this page only */
+  }
+}
+
+export function clearToken(): void {
+  try {
+    globalThis.localStorage?.removeItem(TOKEN_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
+// ---------- requests ----------
+
+let onUnauthorized: (() => void) | null = null;
+
+/** Called when the server says the login is no longer valid. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+interface Options {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  /** false for the login calls, which have no token yet. */
+  auth?: boolean;
+  signal?: AbortSignal;
+}
+
+function detailText(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) {
+    return String((detail as { message: unknown }).message);
+  }
+  return "Request failed";
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const { method = "GET", body, auth = true, signal } = options;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (auth) {
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "Could not reach the server");
+  }
+
+  if (response.ok) {
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  }
+
+  let message = "Request failed";
+  try {
+    message = detailText((await response.json()).detail);
+  } catch {
+    /* the body was not JSON */
+  }
+  const retry = Number(response.headers.get("Retry-After"));
+  const error = new ApiError(response.status, message, Number.isFinite(retry) && retry > 0 ? retry : null);
+  if (response.status === 401 && auth) onUnauthorized?.();
+  throw error;
+}
+
+// ---------- endpoints ----------
+
+export const requestCode = (kind: "mobile" | "email", value: string) =>
+  api<OtpRequested>("/auth/otp/request", { method: "POST", body: { kind, value }, auth: false });
+
+export const verifyCode = (kind: "mobile" | "email", value: string, code: string) =>
+  api<TokenOut>("/auth/otp/verify", { method: "POST", body: { kind, value, code }, auth: false });
+
+export const logoutRequest = () => api<void>("/auth/logout", { method: "POST" });
+
+export const listConnections = () => api<Connection[]>("/connections");
+export const linkConnection = (discom: Discom, ca_number: string) =>
+  api<Connection>("/connections", { method: "POST", body: { discom, ca_number } });
+
+export const listComplaints = () => api<Complaint[]>("/complaints");
+export const getComplaint = (id: string) => api<Complaint>(`/complaints/${id}`);
+export const createComplaint = (connection_id: string) =>
+  api<Complaint>("/complaints", { method: "POST", body: { connection_id } });
+export const updateComplaint = (
+  id: string,
+  changes: { category?: string | null; title?: string | null; description?: string | null },
+) => api<Complaint>(`/complaints/${id}`, { method: "PATCH", body: changes });
+
+export const suggestDraft = (id: string, text: string, language: string) =>
+  api<{ suggestion: Suggestion }>(`/complaints/${id}/ai/draft`, {
+    method: "POST",
+    body: { text, language },
+  });

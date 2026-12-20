@@ -1,0 +1,70 @@
+# Frontend (Next.js)
+
+The citizen's screens, built in slices. Each slice is its own pull request. The backend is the source of
+truth: the frontend never decides who may see, approve or send a complaint.
+
+## Slices
+
+| Slice | Screens | Status |
+|---|---|---|
+| 1 | Foundation (API client, Hindi/English, login state), login by one-time code, dashboard with connections, new complaint, complaint editor with the AI draft helper | Done |
+| 2 | Evidence: upload video, audio and documents; fresh-video capture time; assisted-alternative request; voice to text | Next |
+| 3 | Review, approve (with the `review_hash`), reopen | |
+| 4 | Submission preview, send (idempotency key), acknowledgement report | |
+| 5 | Reminders, escalation (needs verified rules), timeline | |
+
+## Structure
+
+```
+frontend/
+  app/            pages (App Router): /, /login, /dashboard, /complaints/new, /complaints/[id]
+  components/     Providers, Shell (header, language switch), Message (error/status lines)
+  lib/api.ts      the only code that calls the backend; typed endpoints; ApiError
+  lib/messages.ts every sentence the citizen sees, English and Hindi
+  lib/i18n.tsx    language choice, t(), and error-to-sentence mapping
+  lib/auth.tsx    login state, redirect when the server says 401
+```
+
+## Rules this slice follows
+
+- All text lives in `lib/messages.ts`. A test fails if English and Hindi differ in keys or `{values}`.
+- Errors are shown as a sentence in the citizen's language, never as raw server text.
+- Pages that need a login redirect to `/login`; a 401 from any call clears the login and does the same.
+- An AI suggestion only fills the form. Nothing is saved until the citizen presses Save, which is the
+  `PATCH` the backend already requires. The screen says an AI wrote it and that text is sent to an AI service.
+- Forms use real labels, large touch targets, visible focus, `role="alert"` for errors, and no colour-only meaning.
+- No `dangerouslySetInnerHTML` anywhere (the login token is in `localStorage`, so XSS must stay impossible).
+
+## Decisions
+
+- The login token is kept in `localStorage` so a citizen is not logged out whenever the tab closes. The
+  trade-off is that script injected into a page could read it. Mitigations: React escapes all text, nothing
+  renders HTML, and the backend sets a strict content policy on its own responses. Moving to an `HttpOnly`
+  cookie would need CSRF protection and backend changes; revisit before the pilot.
+- The language is chosen from the saved choice, else the browser language (Hindi if it starts with `hi`),
+  and can be switched at any time from the header.
+- The Next.js server sends `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, and a permissions policy that
+  allows the camera and microphone for this site only (needed in slice 2). A full content-security policy is
+  not set yet: Next.js needs a nonce setup for that, planned with slice 2.
+
+## Not done, and not verified
+
+- **Hindi has not been read by a native speaker.** It is a careful first draft. Someone from Bihar should
+  review every line in `lib/messages.ts` before any real citizen sees it.
+- **The pages have not been looked at in a browser or on a phone.** Checks so far: lint, type check, unit
+  tests, a production build, pages answering 200 with the right headers, and the real backend flow driven
+  through `lib/api.ts` (login, wrong and right code, connection, draft, AI suggestion, save, logout).
+  Layout, focus order and screen-reader behaviour still need a person with a real device and a screen reader.
+- No browser-level (end to end) tests yet.
+- Rendering of the components is not unit tested (no component test setup yet).
+
+## Run it
+
+```
+cd backend && uvicorn app.main:app --reload      # APP_ENV=development prints login codes in this log
+cd frontend && npm install && npm run dev        # http://localhost:3000
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+Set `NEXT_PUBLIC_API_URL` if the backend is not at `http://localhost:8000`, and add the frontend's address
+to the backend's `CORS_ORIGINS`.
