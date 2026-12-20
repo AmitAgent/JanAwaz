@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Evidence } from "@/components/Evidence";
 import { ErrorLine, StatusLine } from "@/components/Message";
+import { VoiceInput } from "@/components/VoiceInput";
 import {
   ApiError,
   CATEGORIES,
@@ -17,6 +18,7 @@ import {
 import { useRequireLogin } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
+import { appendText } from "@/lib/voice";
 
 interface Form {
   category: string;
@@ -157,6 +159,7 @@ export default function ComplaintEditor() {
               onChange={(e) => setOwn(e.target.value)}
               lang={language}
             />
+            <VoiceInput complaintId={complaint.id} onText={(text) => setOwn((previous) => appendText(previous, text, 5000))} />
             <p className="muted">{t("editor.privacy")}</p>
             <button type="button" disabled={suggesting || !own.trim()} onClick={() => void suggest()}>
               {suggesting ? t("editor.suggesting") : t("editor.suggest")}

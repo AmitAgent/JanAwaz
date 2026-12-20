@@ -47,6 +47,27 @@ frontend/
   allows the camera and microphone for this site only (needed in slice 2). A full content-security policy is
   not set yet: Next.js needs a nonce setup for that, planned with slice 2.
 
+## Slice 2, PR 3: voice to text
+
+- `components/VoiceInput.tsx`, under the first box on the draft page: "Speak instead of typing". The citizen
+  accepts a short notice first (the voice goes to a speech service, the recording is deleted afterwards, the
+  text may have mistakes), then records up to 2 minutes (`MAX_VOICE_SECONDS`) with a countdown. Under 2
+  seconds counts as a mistake.
+- Flow: record (audio only, 32 kbps) -> `POST /complaints/{id}/media` kind `audio` ->
+  `POST /media/{id}/ai/transcribe` with the page language -> text is added on a new line to the first box
+  (never over the 5000 limit) -> the audio file is deleted again (`DELETE /media/{id}`, best effort).
+  The citizen reads and fixes the text; nothing is saved until they use "Help me write it" and Save.
+- Errors in plain words: no words heard (422), transcription failed so type instead (502), recording limit
+  (409), too many requests (429, existing message). If the browser has no microphone support or the page is
+  not https, the control is simply not shown, because typing still works.
+- Closes the "no consent text for voice use" part of the security review for the citizen's side. A lawyer
+  should still check the wording.
+- Development uses the fake speech provider, so the text is a placeholder such as
+  `[fake transcript of N bytes of audio/webm]`. Real speech needs `SPEECH_*` settings and a live test,
+  including Hindi and Bhojpuri or Maithili speakers (the speech service may not support them well).
+- Checked: lint, type check, 42 unit tests, production build. NOT checked: recording in a real browser,
+  or a real speech service.
+
 ## Slice 2, PR 2b: assisted alternative (citizen side)
 
 - `components/AssistedRequest.tsx`, in the evidence section while the complaint has no video. A link "I cannot
