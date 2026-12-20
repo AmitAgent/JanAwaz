@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DARK_LIMIT,
+  reasonProblem,
   FLAT_LIMIT,
   brightnessSpread,
   isFlat,
@@ -84,5 +85,12 @@ describe("video helpers", () => {
     const busy = [];
     for (let i = 0; i < 50; i++) busy.push(i % 2 ? 40 : 220, 100, 100, 255);
     expect(brightnessSpread(busy)).toBeGreaterThan(FLAT_LIMIT);
+  });
+
+  it("checks the written reason", () => {
+    expect(reasonProblem("", 10, 1000)).toBe("short");
+    expect(reasonProblem("   too short  ", 10, 1000)).toBe("short");
+    expect(reasonProblem("My home is dark at night", 10, 1000)).toBeNull();
+    expect(reasonProblem("x".repeat(1001), 10, 1000)).toBe("long");
   });
 });
