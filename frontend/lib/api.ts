@@ -51,6 +51,9 @@ export interface EvidenceSummary {
 /** Server limits for documents (see backend settings). Shown to the citizen and checked before upload. */
 export const MAX_DOCUMENT_MB = 15;
 export const MAX_DOCUMENTS = 10;
+/** Server limits for videos. The recorder keeps 5 minutes well under 60 MB. */
+export const MAX_VIDEO_MB = 60;
+export const MAX_VIDEOS = 3;
 
 export interface OtpRequested {
   expires_in_seconds: number;
@@ -221,3 +224,58 @@ export const uploadDocument = (id: string, file: File) => {
   return api<MediaItem>(`/complaints/${id}/media`, { method: "POST", body });
 };
 export const deleteMedia = (mediaId: string) => api<void>(`/media/${mediaId}`, { method: "DELETE" });
+
+/**
+ * Upload a recorded video with progress. fetch cannot report upload progress, so this one call uses
+ * XMLHttpRequest. Errors are the same ApiError the other calls throw.
+ */
+export function uploadVideo(
+  id: string,
+  blob: Blob,
+  filename: string,
+  capturedAt: Date,
+  onProgress: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<MediaItem> {
+  return new Promise((resolve, reject) => {
+    const body = new FormData();
+    body.append("kind", "video");
+    body.append("client_captured_at", capturedAt.toISOString());
+    body.append("file", blob, filename);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/complaints/${id}/media`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
+    };
+    xhr.onerror = () => reject(new ApiError(0, "Could not reach the server"));
+    xhr.ontimeout = () => reject(new ApiError(0, "Could not reach the server"));
+    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.onload = () => {
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(xhr.responseText);
+      } catch {
+        /* the body was not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(parsed as MediaItem);
+        return;
+      }
+      const detail = parsed && typeof parsed === "object" ? (parsed as { detail?: unknown }).detail : undefined;
+      const retry = Number(xhr.getResponseHeader("Retry-After"));
+      const error = new ApiError(
+        xhr.status,
+        detail === undefined ? "Request failed" : detailText(detail),
+        Number.isFinite(retry) && retry > 0 ? retry : null,
+      );
+      if (xhr.status === 401) onUnauthorized?.();
+      reject(error);
+    };
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(body);
+  });
+}

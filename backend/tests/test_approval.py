@@ -101,12 +101,10 @@ def test_too_short_text_and_unknown_category_count_as_missing(db, storage):
 
 def test_a_document_alone_is_not_evidence(db, storage):
     user, complaint = _ready(db, storage)
-    media_svc.delete_media(
-        db,
-        storage,
-        user_id=user.id,
-        media_id=media_svc.list_media(db, user_id=user.id, complaint_id=complaint.id)[0].id,
-    )
+    # Citizens cannot delete videos any more, so drop the row directly to set up the case.
+    for m in media_svc.list_media(db, user_id=user.id, complaint_id=complaint.id):
+        db.delete(m)
+    db.commit()
     media_svc.add_media(
         db,
         storage,
@@ -250,7 +248,7 @@ def test_approved_complaint_is_locked(db, storage):
         )
     with pytest.raises(media_svc.ComplaintLocked):
         _video(db, storage, user, complaint, MP4_B)
-    with pytest.raises(media_svc.ComplaintLocked):
+    with pytest.raises(media_svc.VideoCannotBeDeleted):
         media_svc.delete_media(db, storage, user_id=user.id, media_id=asset.id)
     with pytest.raises(media_svc.ComplaintLocked):
         media_svc.request_evidence_exception(

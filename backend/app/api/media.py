@@ -26,6 +26,7 @@ _STATUS = {
     svc.EvidenceConflict: 409,
     svc.DuplicateEvidence: 409,
     svc.MediaLimitReached: 409,
+    svc.VideoCannotBeDeleted: 403,
     svc.MediaTooLarge: 413,
     svc.StorageQuotaReached: 413,
     svc.UnsupportedMedia: 415,

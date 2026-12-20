@@ -61,6 +61,10 @@ class MediaLimitReached(MediaError):
     pass
 
 
+class VideoCannotBeDeleted(MediaError):
+    """Video is kept as proof for the system; the citizen cannot remove it."""
+
+
 class DuplicateEvidence(MediaError):
     """This video was already used as evidence."""
 
@@ -259,6 +263,8 @@ def delete_media(
     db: Session, storage: MediaStorage, *, user_id: uuid.UUID, media_id: uuid.UUID
 ) -> None:
     asset = get_own_media(db, user_id=user_id, media_id=media_id)
+    if asset.kind == "video":
+        raise VideoCannotBeDeleted("A recorded video is kept as proof and cannot be deleted")
     _own_complaint(db, user_id=user_id, complaint_id=asset.complaint_id, must_be_draft=True)
     key, kind = asset.storage_key, asset.kind
     db.delete(asset)

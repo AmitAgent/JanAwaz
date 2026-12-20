@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # Phase 3: evidence media. Local disk for now; swap the storage adapter for S3 later.
     media_root: str = "./var/media"
-    max_video_bytes: int = 200 * 1024 * 1024
+    max_video_bytes: int = 60 * 1024 * 1024
     max_audio_bytes: int = 25 * 1024 * 1024
     max_document_bytes: int = 15 * 1024 * 1024
     max_videos_per_complaint: int = 3
