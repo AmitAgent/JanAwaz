@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Evidence } from "@/components/Evidence";
 import { ErrorLine, StatusLine } from "@/components/Message";
 import {
   ApiError,
@@ -222,6 +223,7 @@ export default function ComplaintEditor() {
               {saving ? t("editor.saving") : t("editor.save")}
             </button>
           </form>
+          <Evidence complaintId={complaint.id} />
           <p className="note">{t("editor.next")}</p>
         </>
       )}

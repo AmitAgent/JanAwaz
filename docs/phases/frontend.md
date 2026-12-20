@@ -47,6 +47,21 @@ frontend/
   allows the camera and microphone for this site only (needed in slice 2). A full content-security policy is
   not set yet: Next.js needs a nonce setup for that, planned with slice 2.
 
+## Slice 2, PR 1: evidence section and documents
+
+- `components/Evidence.tsx` on the draft page: shows whether the evidence rule is met, lists documents,
+  adds (PDF, JPG, PNG, up to 15 MB, 10 per complaint) and removes them. Only drafts show it.
+- The backend has no "photo" kind. Photos are uploaded as `document` (JPEG or PNG) and are meant for bills
+  and papers. The required evidence is a video (or an approved assisted alternative).
+- Decisions from the owner (not built yet, planned for PR 2): the video is proof for JanAwaz, recorded live
+  in the app (no file picker), at most 5 minutes, and the citizen cannot delete it. Face should be visible:
+  frame, light check and a warning, not a hard block. Videos are too big for email, so how the authority
+  sees the video is still open.
+- Limits in `lib/api.ts` (`MAX_DOCUMENT_MB`, `MAX_DOCUMENTS`) copy the backend settings. If the backend
+  changes, change them too.
+- Checked: lint, type check, 26 unit tests, production build. NOT checked: a live upload against the real
+  backend and the page in a browser (no PostgreSQL in the build sandbox).
+
 ## Not done, and not verified
 
 - **Hindi has not been read by a native speaker.** It is a careful first draft. Someone from Bihar should

@@ -95,7 +95,23 @@ const en = {
   "editor.saving": "Saving…",
   "editor.saved": "Saved.",
   "editor.unsaved": "You have changes that are not saved yet.",
-  "editor.next": "Adding photos and videos, and approving the complaint, is coming soon.",
+  "editor.next": "Recording a video, and approving the complaint, is coming soon.",
+
+  "evidence.title": "Evidence and documents",
+  "evidence.met": "Your evidence is complete.",
+  "evidence.notMet":
+    "A short video of you explaining the problem is needed. Recording it in the app is coming soon.",
+  "evidence.docsTitle": "Documents (optional)",
+  "evidence.docsHelp":
+    "You can add your electricity bill or other papers as a PDF, JPG or PNG file. Each file can be up to {mb} MB, and you can add up to {max} files. Do not add papers that show passwords, OTPs or bank details.",
+  "evidence.add": "Add a document",
+  "evidence.uploading": "Uploading…",
+  "evidence.uploaded": "Document added.",
+  "evidence.none": "No documents added yet.",
+  "evidence.delete": "Remove",
+  "evidence.deleted": "Document removed.",
+  "evidence.type.pdf": "PDF file",
+  "evidence.type.image": "Photo",
 
   "category.no_power": "No electricity",
   "category.voltage_fluctuation": "Low or fluctuating voltage",
@@ -119,6 +135,11 @@ const en = {
   "err.invalidContact": "Please check the mobile number or email.",
   "err.invalidCa": "Please check the CA Number.",
   "err.drafts": "You have too many unfinished complaints. Finish one first.",
+  "err.fileLimit":
+    "This file could not be added. You may have reached the limit, added it already, or the complaint can no longer be changed.",
+  "err.fileTooBig": "This file is too big. Please choose a smaller one.",
+  "err.fileType": "Please choose a PDF, JPG or PNG file.",
+  "err.fileInvalid": "This file could not be read. Please choose another one.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -211,7 +232,23 @@ const hi: Record<MessageKey, string> = {
   "editor.saving": "सहेजा जा रहा है…",
   "editor.saved": "सहेज लिया गया।",
   "editor.unsaved": "आपके कुछ बदलाव अभी सहेजे नहीं गए हैं।",
-  "editor.next": "फ़ोटो और वीडियो जोड़ना, और शिकायत को मंज़ूर करना, जल्द आ रहा है।",
+  "editor.next": "वीडियो रिकॉर्ड करना, और शिकायत को मंज़ूर करना, जल्द आ रहा है।",
+
+  "evidence.title": "सबूत और दस्तावेज़",
+  "evidence.met": "आपका सबूत पूरा है।",
+  "evidence.notMet":
+    "समस्या समझाते हुए आपका एक छोटा वीडियो चाहिए। ऐप में वीडियो रिकॉर्ड करना जल्द आ रहा है।",
+  "evidence.docsTitle": "दस्तावेज़ (ज़रूरी नहीं)",
+  "evidence.docsHelp":
+    "आप अपना बिजली बिल या दूसरे कागज़ PDF, JPG या PNG फ़ाइल के रूप में जोड़ सकते हैं। हर फ़ाइल {mb} MB तक की हो सकती है, और आप {max} फ़ाइलों तक जोड़ सकते हैं। पासवर्ड, OTP या बैंक की जानकारी वाले कागज़ न जोड़ें।",
+  "evidence.add": "दस्तावेज़ जोड़ें",
+  "evidence.uploading": "अपलोड हो रहा है…",
+  "evidence.uploaded": "दस्तावेज़ जोड़ दिया गया।",
+  "evidence.none": "अभी कोई दस्तावेज़ नहीं जोड़ा गया है।",
+  "evidence.delete": "निकालें",
+  "evidence.deleted": "दस्तावेज़ निकाल दिया गया।",
+  "evidence.type.pdf": "PDF फ़ाइल",
+  "evidence.type.image": "फ़ोटो",
 
   "category.no_power": "बिजली नहीं आ रही",
   "category.voltage_fluctuation": "कम या घटती-बढ़ती वोल्टेज",
@@ -235,6 +272,11 @@ const hi: Record<MessageKey, string> = {
   "err.invalidContact": "कृपया मोबाइल नंबर या ईमेल जाँच लें।",
   "err.invalidCa": "कृपया सीए नंबर जाँच लें।",
   "err.drafts": "आपकी बहुत सारी शिकायतें अधूरी हैं। पहले किसी एक को पूरा करें।",
+  "err.fileLimit":
+    "यह फ़ाइल जोड़ी नहीं जा सकी। हो सकता है सीमा पूरी हो गई हो, यह फ़ाइल पहले से जुड़ी हो, या शिकायत अब बदली न जा सकती हो।",
+  "err.fileTooBig": "यह फ़ाइल बहुत बड़ी है। कृपया छोटी फ़ाइल चुनें।",
+  "err.fileType": "कृपया PDF, JPG या PNG फ़ाइल चुनें।",
+  "err.fileInvalid": "यह फ़ाइल पढ़ी नहीं जा सकी। कृपया दूसरी फ़ाइल चुनें।",
 };
 
 export const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, hi };
