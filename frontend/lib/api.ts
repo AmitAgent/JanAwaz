@@ -309,3 +309,22 @@ export const uploadAudio = (id: string, blob: Blob, filename: string) => {
 
 export const transcribeMedia = (mediaId: string, language: string) =>
   api<Transcription>(`/media/${mediaId}/ai/transcribe`, { method: "POST", body: { language } });
+
+// ---------- review and approval ----------
+
+export interface ReviewOut {
+  complaint: Complaint;
+  connection: { discom: Discom; ca_number: string } | null;
+  media: { id: string; kind: "video" | "audio" | "document"; content_type: string; size_bytes: number }[];
+  evidence: EvidenceSummary;
+  ready: boolean;
+  /** Machine-readable reasons: connection, category, title, description, evidence. */
+  missing: string[];
+  /** What the citizen approves. The server refuses the approval if the content changed since. */
+  review_hash: string;
+}
+
+export const getReview = (id: string) => api<ReviewOut>(`/complaints/${id}/review`);
+export const approveComplaint = (id: string, review_hash: string) =>
+  api<Complaint>(`/complaints/${id}/approve`, { method: "POST", body: { review_hash, confirm: true } });
+export const reopenComplaint = (id: string) => api<Complaint>(`/complaints/${id}/reopen`, { method: "POST" });
