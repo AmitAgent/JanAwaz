@@ -45,6 +45,7 @@ substitute for one before public use.
 | H | No provider callback signature check (there is no callback endpoint). | None today. | Verify signatures when the endpoint is added. |
 | I | Local-disk media storage, no encryption at rest, no backup or retention policy. | Loss or exposure of evidence. | Encrypted object storage and a retention rule before the pilot. |
 | J | Dependencies are only lower-bounded and nothing scans them. | Known vulnerabilities go unnoticed. | Pin versions, add `pip-audit` / `npm audit` to CI. |
+| J2 | (2026-12-20) `npm audit` in `frontend/` reports 2 issues (1 high, 1 moderate) in the PostCSS bundled with Next.js 15. They concern attacker-controlled CSS and source maps; this site only builds its own CSS at build time, so it is not reachable from a visitor. The fix is Next.js 16, a breaking upgrade. The 5 issues the test runner (Vitest) and its helpers had were fixed by upgrading. | Low today; do not ignore forever. | Plan the Next.js 16 upgrade as its own PR; run `npm audit` in CI. |
 | K | The live behaviour of the SMTP, AI and speech adapters is untested against real servers. | Unknown failure modes. | Test in the supervised pilot (7.5) with accounts you control. |
 
 ## How to re-check
