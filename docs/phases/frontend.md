@@ -57,6 +57,7 @@ frontend/
   Layout, focus order and screen-reader behaviour still need a person with a real device and a screen reader.
 - No browser-level (end to end) tests yet.
 - Rendering of the components is not unit tested (no component test setup yet).
+- `npm audit` still reports 2 issues in the PostCSS inside Next.js 15 (fix needs Next.js 16); see item J2 in `docs/SECURITY_REVIEW.md`.
 
 ## Run it
 
