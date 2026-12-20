@@ -16,6 +16,10 @@ from app.services.storage import MediaStorage
 
 router = APIRouter(tags=["ai"])
 
+# A language code like "hi", "en-IN" or "bho". It is placed in the AI instructions, so free text
+# is not allowed here.
+LANGUAGE_PATTERN = r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$"
+
 UserId = Annotated[uuid.UUID, Depends(get_current_user_id)]
 Db = Annotated[Session, Depends(get_db)]
 Provider = Annotated[AiProvider, Depends(get_ai_provider)]
@@ -25,7 +29,7 @@ Storage = Annotated[MediaStorage, Depends(get_storage)]
 
 class DraftRequest(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
-    language: str | None = Field(default=None, max_length=16)
+    language: str | None = Field(default=None, max_length=16, pattern=LANGUAGE_PATTERN)
 
 
 class DraftResponse(BaseModel):
@@ -67,7 +71,7 @@ def draft_complaint(
 
 
 class TranscribeRequest(BaseModel):
-    language: str | None = Field(default=None, max_length=16)
+    language: str | None = Field(default=None, max_length=16, pattern=LANGUAGE_PATTERN)
 
 
 class TranscribeResponse(BaseModel):

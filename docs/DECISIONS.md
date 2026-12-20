@@ -250,3 +250,14 @@
   restart or duplicate the level-1 clock).
 - Phase 7.3: the downgrade of migration `0008` deletes escalations and the submissions (and events) made
   from them: they cannot exist without the new columns.
+- Phase 7.4: there is one `Settings` class (`app/core/config.py`). Anything other than `APP_ENV=development`
+  is treated as production, so a typo fails safe. In that mode the server refuses to start with the default
+  secret, console or fake adapters, wildcard or non-https CORS, or the example database password.
+- Phase 7.4: the per-address login limit is in memory and per process on purpose: it is a first defence against
+  floods, and adds no table. The exact limits (per contact, per user) stay in the database. `X-Forwarded-For` is
+  believed only with `TRUST_PROXY_HEADERS=true`, and then only its last entry.
+- Phase 7.4: the AI instructions accept only a plain language code; the citizen's text goes between
+  `<complaint>` tags that the text cannot close. This reduces prompt injection; it does not remove it, which is
+  why the AI never saves or sends anything and the citizen approves the exact text.
+- Phase 7.4: caps against abuse are 50 open drafts and 2 GB of evidence per person and a 210 MB request body.
+  They are settings (`MAX_DRAFTS_PER_USER`, `MAX_MEDIA_BYTES_PER_USER`, `MAX_REQUEST_BODY_BYTES`).

@@ -92,6 +92,8 @@ def create_complaint(body: ComplaintCreate, user_id: UserId, db: Db) -> Complain
         complaint = svc.create_draft_complaint(db, user_id=user_id, **body.model_dump())
     except ConnectionAccessDenied as exc:
         raise HTTPException(status_code=404, detail="Connection not found") from exc
+    except svc.TooManyDrafts as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     return ComplaintOut.model_validate(complaint)
 
 

@@ -35,6 +35,7 @@ Mobile numbers: `98765 43210`, `+91 98765-43210` and `09876543210` all become `+
 ## Complaints (needs login)
 
 - POST /complaints  body {connection_id?, category?, title?, description?} -> 201 complaint (a draft).
+  429 when the person already holds the maximum number of open drafts (default 50).
   404 if `connection_id` is not one you linked.
 - GET /complaints -> 200 [complaint, ...] (yours, newest first)
 - GET /complaints/{id} -> 200 complaint; 404 if missing or not yours
@@ -197,3 +198,13 @@ can be escalated.
   - The complaint stays `submitted`; the escalation becomes `submitted`. One live submission per complaint
     and level.
 - Nothing reminds about levels above 1 yet, and an escalation is not sent automatically.
+
+## Limits and headers (Phase 7.4)
+
+- Every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a restrictive
+  `Content-Security-Policy` and a permissions policy; outside development also `Strict-Transport-Security`.
+- `POST /auth/otp/request` and `POST /auth/otp/verify`: 429 with `Retry-After` after 20 requests a minute from one address.
+- Any request body over 210 MB: 413. Evidence upload past 2 GB per person in total: 413.
+- `language` in the AI and transcription bodies must be a code such as `hi`, `en-IN` or `bho` (422 otherwise).
+- `/docs`, `/redoc` and `/openapi.json` exist in development only.
+- CORS allows the headers `Authorization`, `Content-Type` and `Idempotency-Key` only.

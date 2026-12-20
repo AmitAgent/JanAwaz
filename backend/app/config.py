@@ -1,19 +1,5 @@
-from functools import lru_cache
+"""Kept so old imports keep working. There is ONE Settings class: `app.core.config`."""
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from app.core.config import Settings, get_settings
 
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
-
-    app_env: str = "development"
-    cors_origins: str = "http://localhost:3000"
-
-    @property
-    def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
-
-
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
+__all__ = ["Settings", "get_settings"]

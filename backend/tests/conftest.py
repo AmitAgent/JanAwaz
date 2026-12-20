@@ -22,3 +22,13 @@ def db():
     with Session(engine) as session:
         yield session
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_address_limits():
+    """The per-address login limiter is process-wide; every test starts with an empty one."""
+    from app.core.security import auth_limiter
+
+    auth_limiter.reset()
+    yield
+    auth_limiter.reset()

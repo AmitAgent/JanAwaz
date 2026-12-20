@@ -65,6 +65,10 @@ class DuplicateEvidence(MediaError):
     """This video was already used as evidence."""
 
 
+class StorageQuotaReached(MediaError):
+    """The person's evidence files already use the maximum total space."""
+
+
 class EvidenceConflict(MediaError):
     pass
 
@@ -152,6 +156,14 @@ def add_media(
     if _count(db, complaint.id, kind) >= max_count:
         raise MediaLimitReached(f"At most {max_count} {kind} files per complaint")
     captured = _check_capture_time(complaint, client_captured_at) if kind == "video" else None
+    quota = get_settings().max_media_bytes_per_user
+    used = db.scalar(
+        select(func.coalesce(func.sum(MediaAsset.size_bytes), 0)).where(
+            MediaAsset.user_id == user_id
+        )
+    )
+    if used >= quota:
+        raise StorageQuotaReached("You have reached the storage limit for evidence files")
 
     digest = hashlib.sha256()
     seen = {"size": 0, "content_type": None}
@@ -167,6 +179,8 @@ def add_media(
             seen["size"] += len(chunk)
             if seen["size"] > max_bytes:
                 raise MediaTooLarge(f"{kind} files can be at most {max_bytes // (1024 * 1024)} MB")
+            if used + seen["size"] > quota:
+                raise StorageQuotaReached("You have reached the storage limit for evidence files")
             digest.update(chunk)
             yield chunk
         if seen["size"] == 0:
