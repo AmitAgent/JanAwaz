@@ -261,3 +261,8 @@
   why the AI never saves or sends anything and the citizen approves the exact text.
 - Phase 7.4: caps against abuse are 50 open drafts and 2 GB of evidence per person and a 210 MB request body.
   They are settings (`MAX_DRAFTS_PER_USER`, `MAX_MEDIA_BYTES_PER_USER`, `MAX_REQUEST_BODY_BYTES`).
+- Frontend slice 1: text lives in one file in two languages, with a test that both have the same keys and
+  `{values}`. The Hindi is a first draft pending a native-speaker review. The login token is kept in
+  `localStorage` (see `docs/phases/frontend.md` for the trade-off and when to revisit it).
+- Frontend slice 1: an AI suggestion only fills the form on screen. The citizen presses Save, which is the
+  normal `PATCH`. The screen says that an AI wrote it and that the text is sent to an AI service.
