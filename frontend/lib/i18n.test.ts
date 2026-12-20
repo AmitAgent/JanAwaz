@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { errorKey, translate } from "./i18n";
+import { errorKey, translate } from "./translate";
 
 describe("translate", () => {
   it("fills values in both languages", () => {
