@@ -176,6 +176,16 @@ def test_delete_removes_row_and_file(db, storage):
     assert db.scalar(select(AuditEvent).where(AuditEvent.action == "media.deleted"))
 
 
+def test_video_can_never_be_deleted_even_in_draft(db, storage):
+    user, complaint = _setup(db)
+    asset = _add(db, storage, user, complaint, "video", MP4)
+    with pytest.raises(svc.VideoCannotBeDeleted):
+        svc.delete_media(db, storage, user_id=user.id, media_id=asset.id)
+    assert db.scalar(select(MediaAsset).where(MediaAsset.id == asset.id)) is not None
+    assert len(_files(storage)) == 1
+    assert db.scalar(select(AuditEvent).where(AuditEvent.action == "media.deleted")) is None
+
+
 def test_evidence_locked_after_draft(db, storage):
     user, complaint = _setup(db)
     asset = _add(db, storage, user, complaint, "document", PDF)

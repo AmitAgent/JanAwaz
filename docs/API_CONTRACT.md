@@ -104,7 +104,7 @@ All endpoints need a logged-in user (see Authentication). Another user's complai
   - `evidence_requirement_met` is true with at least one video, or an approved assisted alternative.
 
 Accepted formats (checked from the file's bytes): video mp4, mov, webm; audio webm, ogg, mp3, wav, m4a;
-document pdf, jpeg, png. Default limits: video 200 MB (3 per complaint), audio 25 MB (5), document 15 MB (10).
+document pdf, jpeg, png. Default limits: video 60 MB (3 per complaint, recorded live, never deletable by the citizen), audio 25 MB (5), document 15 MB (10).
 
 ## Submission (Phase 6, needs login)
 

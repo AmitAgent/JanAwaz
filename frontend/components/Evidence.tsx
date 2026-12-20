@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ErrorLine, StatusLine } from "@/components/Message";
+import { VideoRecorder } from "@/components/VideoRecorder";
 import {
   MAX_DOCUMENTS,
+  MAX_VIDEOS,
   MAX_DOCUMENT_MB,
   type EvidenceSummary,
   type MediaItem,
@@ -15,11 +17,12 @@ import {
 import { DOCUMENT_TYPES, documentProblem, formatSize } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 
-/** Evidence status and document upload for a draft complaint. Video recording comes in a later step. */
+/** Evidence for a draft complaint: live video recording (never deletable) and document upload. */
 export function Evidence({ complaintId }: { complaintId: string }) {
   const { t, language, explain } = useI18n();
   const [summary, setSummary] = useState<EvidenceSummary | null>(null);
   const [documents, setDocuments] = useState<MediaItem[]>([]);
+  const [videos, setVideos] = useState<MediaItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -28,6 +31,7 @@ export function Evidence({ complaintId }: { complaintId: string }) {
     const [s, items] = await Promise.all([getEvidence(complaintId), listMedia(complaintId)]);
     setSummary(s);
     setDocuments(items.filter((m) => m.kind === "document"));
+    setVideos(items.filter((m) => m.kind === "video"));
   }, [complaintId]);
 
   useEffect(() => {
@@ -83,6 +87,24 @@ export function Evidence({ complaintId }: { complaintId: string }) {
         <p className={summary.evidence_requirement_met ? "" : "note"}>
           {t(summary.evidence_requirement_met ? "evidence.met" : "evidence.notMet")}
         </p>
+      )}
+
+      <h3>{t("video.title")}</h3>
+      {videos.length > 0 && (
+        <>
+          <h4>{t("video.saved")}</h4>
+          <ul className="plain">
+            {videos.map((m) => (
+              <li key={m.id}>{t("video.item", { size: formatSize(m.size_bytes), date: date(m.created_at) })}</li>
+            ))}
+          </ul>
+          <p className="muted">{t("video.kept")}</p>
+        </>
+      )}
+      {videos.length < MAX_VIDEOS ? (
+        <VideoRecorder complaintId={complaintId} onUploaded={() => void refresh().catch((e) => setError(explain(e)))} />
+      ) : (
+        <p className="muted">{t("video.limit")}</p>
       )}
 
       <h3>{t("evidence.docsTitle")}</h3>

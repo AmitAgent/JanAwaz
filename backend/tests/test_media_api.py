@@ -88,6 +88,16 @@ def test_error_codes(ctx):
     assert _upload(client, complaint, "video", MP4, client_captured_at=now).status_code == 409
 
 
+def test_video_delete_is_refused(ctx):
+    client, _, complaint, _, _ = ctx
+    now = datetime.now(UTC).isoformat()
+    r = _upload(client, complaint, "video", MP4, client_captured_at=now)
+    assert r.status_code == 201
+    vid = r.json()["id"]
+    assert client.delete(f"/media/{vid}").status_code == 403
+    assert client.get(f"/media/{vid}/content").status_code == 200
+
+
 def test_other_user_gets_404_everywhere(ctx):
     client, _, complaint, current, db = ctx
     media_id = _upload(client, complaint, "document", PDF).json()["id"]

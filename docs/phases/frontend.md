@@ -47,13 +47,36 @@ frontend/
   allows the camera and microphone for this site only (needed in slice 2). A full content-security policy is
   not set yet: Next.js needs a nonce setup for that, planned with slice 2.
 
+## Slice 2, PR 2: live video recording
+
+- `components/VideoRecorder.tsx`, shown in the evidence section while a complaint has fewer than 3 videos.
+  There is no file picker: the video is recorded with the camera and microphone (`MediaRecorder`).
+- Before the camera opens the citizen must accept a notice: the video is stored as proof, software may
+  process it, and it cannot be deleted after upload. Hindi and English.
+- At most 5 minutes (`MAX_VIDEO_SECONDS`): a countdown shows and the recording stops by itself. Bitrate is
+  1 Mbps video and 64 kbps audio, so 5 minutes is about 40 MB, under the backend's new 60 MB cap.
+- Face: an oval frame over the live picture, a once-a-second brightness check, and the browser's
+  `FaceDetector` where it exists. These only show a warning. They never block recording, because a power
+  cut (dark room) is a common reason for the complaint.
+- After recording the citizen watches the video, then records again or uploads. Upload shows progress
+  (`XMLHttpRequest`, since `fetch` cannot) and a retry button that keeps the recording.
+- `capture time` sent to the server is when recording started (`client_captured_at`).
+- Backend: `DELETE /media/{id}` on a video now answers 403 (`VideoCannotBeDeleted`), even in a draft.
+  Documents and audio can still be removed from a draft. `max_video_bytes` is now 60 MB.
+- The camera needs https. It works on `localhost`; on a phone over Wi-Fi it needs an https tunnel.
+- Not built: server check of face or spoken sentence (Phase 4 video understanding), the assisted
+  alternative screen, and how the authority sees the video. Retention period and the consent wording
+  need a lawyer's review (see `docs/SECURITY_REVIEW.md`).
+- Checked: lint, type check, 32 unit tests, production build, 449 backend tests. NOT checked: recording in
+  a real browser or on a phone.
+
 ## Slice 2, PR 1: evidence section and documents
 
 - `components/Evidence.tsx` on the draft page: shows whether the evidence rule is met, lists documents,
   adds (PDF, JPG, PNG, up to 15 MB, 10 per complaint) and removes them. Only drafts show it.
 - The backend has no "photo" kind. Photos are uploaded as `document` (JPEG or PNG) and are meant for bills
   and papers. The required evidence is a video (or an approved assisted alternative).
-- Decisions from the owner (not built yet, planned for PR 2): the video is proof for JanAwaz, recorded live
+- Decisions from the owner (built in PR 2, see below): the video is proof for JanAwaz, recorded live
   in the app (no file picker), at most 5 minutes, and the citizen cannot delete it. Face should be visible:
   frame, light check and a warning, not a hard block. Videos are too big for email, so how the authority
   sees the video is still open.
