@@ -21,16 +21,11 @@ import {
   recordingProblem,
   videoExtension,
 } from "@/lib/video";
+import { type FaceDetectorLike, loadFaceDetector } from "@/lib/face";
 
 type Problem = "face" | "voice" | "both";
 type Phase = "intro" | "ready" | "recording" | "review" | "uploading";
 type Support = "ok" | "insecure" | "missing";
-
-// The browser's face detector is experimental and not in every browser, so it is optional.
-interface FaceDetectorLike {
-  detect: (source: HTMLVideoElement) => Promise<unknown[]>;
-}
-type FaceDetectorCtor = new (options?: { fastMode?: boolean; maxDetectedFaces?: number }) => FaceDetectorLike;
 
 function checkSupport(): Support {
   if (typeof window === "undefined") return "ok";
@@ -157,13 +152,15 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
     canvas.width = 32;
     canvas.height = 24;
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    const Detector = (window as unknown as { FaceDetector?: FaceDetectorCtor }).FaceDetector;
+    // Until the model has loaded, or if it cannot load, the light check alone decides: a broken
+    // detector must never block the citizen.
     let detector: FaceDetectorLike | null = null;
-    try {
-      detector = Detector ? new Detector({ fastMode: true, maxDetectedFaces: 1 }) : null;
-    } catch {
-      detector = null;
-    }
+    let busy = false; // a slow phone must not queue detections
+    loadFaceDetector()
+      .then((loaded) => {
+        detector = loaded;
+      })
+      .catch(() => undefined);
     const count = (faceOk: boolean) => {
       if (countingRef.current && faceOk) faceSecondsRef.current += 1;
     };
@@ -181,6 +178,8 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
         count(true);
         return;
       }
+      if (busy) return;
+      busy = true;
       detector
         .detect(video)
         .then((faces) => {
@@ -190,6 +189,9 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
         .catch(() => {
           setWarning(null); // a broken detector must never block the citizen
           count(true);
+        })
+        .finally(() => {
+          busy = false;
         });
     }, 1000);
   }, []);
