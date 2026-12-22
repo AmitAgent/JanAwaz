@@ -50,3 +50,22 @@ export function newIdempotencyKey(): string {
   else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+const BLOCKERS = new Map<string, MessageKey>([
+  ["already_submitted", "send.blocker.already_submitted"],
+  ["not_approved", "send.blocker.not_approved"],
+  ["approval_outdated", "send.blocker.approval_outdated"],
+  ["no_verified_recipient", "send.blocker.no_verified_recipient"],
+  ["submission_in_progress", "send.blocker.submission_in_progress"],
+  // the items a complaint can still be missing (same reasons as the review screen)
+  ["connection", "review.missing.connection"],
+  ["category", "review.missing.category"],
+  ["title", "review.missing.title"],
+  ["description", "review.missing.description"],
+  ["evidence", "review.missing.evidence"],
+]);
+
+/** Text for a reason sending is blocked, or null for a reason this screen does not know. */
+export function blockerMessageKey(code: string): MessageKey | null {
+  return BLOCKERS.get(code) ?? null;
+}

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "./messages";
-import { attachmentKindKey, eventMessageKey, newIdempotencyKey, safeUrl, statusMessageKey } from "./send";
+import {
+  attachmentKindKey,
+  blockerMessageKey,
+  eventMessageKey,
+  newIdempotencyKey,
+  safeUrl,
+  statusMessageKey,
+} from "./send";
 
 describe("send messages", () => {
   it("has text in both languages for the known statuses, events and file kinds", () => {
@@ -47,5 +54,33 @@ describe("newIdempotencyKey", () => {
     const b = newIdempotencyKey();
     expect(a).not.toBe(b);
     expect(a).toMatch(/^[A-Za-z0-9-]{16,64}$/);
+  });
+});
+
+describe("blockerMessageKey", () => {
+  it("has text in both languages for every reason the server gives", () => {
+    const codes = [
+      "already_submitted",
+      "not_approved",
+      "approval_outdated",
+      "no_verified_recipient",
+      "submission_in_progress",
+      "connection",
+      "category",
+      "title",
+      "description",
+      "evidence",
+    ];
+    for (const code of codes) {
+      const key = blockerMessageKey(code);
+      expect(key, code).not.toBeNull();
+      expect(MESSAGES.en[key!].trim()).not.toBe("");
+      expect(MESSAGES.hi[key!].trim()).not.toBe("");
+    }
+  });
+
+  it("returns nothing for an unknown reason", () => {
+    expect(blockerMessageKey("something_new")).toBeNull();
+    expect(blockerMessageKey("constructor")).toBeNull();
   });
 });

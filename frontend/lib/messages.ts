@@ -279,6 +279,11 @@ const en = {
   "send.notReady": "Something is still missing, so it cannot be sent.",
   "send.failed": "The complaint could not be sent. You can try again.",
   "send.unavailable": "Sending to this electricity company is not available yet.",
+  "send.blocker.already_submitted": "This complaint has already been sent.",
+  "send.blocker.not_approved": "The complaint must be approved first.",
+  "send.blocker.approval_outdated": "The complaint changed after you approved it. Reopen it and approve it again.",
+  "send.blocker.no_verified_recipient": "We do not have a verified address for this electricity company yet.",
+  "send.blocker.submission_in_progress": "A sending attempt is already in progress. Please wait.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -555,6 +560,11 @@ const hi: Record<MessageKey, string> = {
   "send.notReady": "कुछ अभी बाकी है, इसलिए भेजा नहीं जा सकता।",
   "send.failed": "शिकायत भेजी नहीं जा सकी। आप दोबारा कोशिश कर सकते हैं।",
   "send.unavailable": "इस बिजली कंपनी को भेजना अभी उपलब्ध नहीं है।",
+  "send.blocker.already_submitted": "यह शिकायत पहले ही भेजी जा चुकी है।",
+  "send.blocker.not_approved": "पहले शिकायत को मंज़ूर करना होगा।",
+  "send.blocker.approval_outdated": "मंज़ूर करने के बाद शिकायत बदल गई है। इसे फिर से खोलकर दोबारा मंज़ूर करें।",
+  "send.blocker.no_verified_recipient": "इस बिजली कंपनी का जाँचा हुआ पता अभी हमारे पास नहीं है।",
+  "send.blocker.submission_in_progress": "भेजने की एक कोशिश पहले से जारी है। कृपया इंतज़ार करें।",
 };
 
 export const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, hi };
