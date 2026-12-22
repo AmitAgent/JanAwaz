@@ -17,7 +17,7 @@ from app.services.ai.speech import (
 )
 from app.services.auth import authenticate, is_invited
 from app.services.email_sender import ConsoleEmailSender, EmailSender, SmtpEmailSender
-from app.services.otp_sender import ConsoleOtpSender, OtpSender
+from app.services.otp_sender import ConsoleOtpSender, EmailOtpSender, OtpSender
 from app.services.storage import LocalDiskStorage, MediaStorage
 
 
@@ -53,7 +53,18 @@ def get_otp_sender() -> OtpSender:
     settings = get_settings()
     if settings.otp_sender == "console" and settings.app_env == "development":
         return ConsoleOtpSender()
-    # No real provider is wired in yet: fail closed rather than pretend to send.
+    if settings.otp_sender == "email" and settings.smtp_host and settings.email_from:
+        sender = SmtpEmailSender(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            from_address=settings.email_from,
+            username=settings.smtp_username,
+            password=settings.smtp_password,
+            starttls=settings.smtp_starttls,
+            timeout=settings.smtp_timeout_seconds,
+        )
+        return EmailOtpSender(sender, ttl_seconds=settings.otp_ttl_seconds)
+    # Anything else: fail closed rather than pretend to send.
     raise HTTPException(status_code=503, detail="Login is not available right now")
 
 

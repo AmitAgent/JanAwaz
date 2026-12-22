@@ -17,5 +17,5 @@ Current phase: Phase 7 in progress (7.1, 7.2 merged; 7.3 escalation done, pendin
 Completed: Phase 0 foundation, Phase 1 database (models, migrations, services), Phase 2 connections, Phase 3 media, authentication (OTP login), Phase 4 slices 1-2 (AI adapter, complaint drafting, voice to text), Phase 5 approval (review, explicit approve, lock, reopen), Phase 6 submission (verified recipients, email adapter, preview and confirm, idempotent send, acknowledgements), Phase 7.1 verified rules file and loader, Phase 7.2 reminders (notice to the citizen only), Phase 7.3 escalation (next-level draft through the same approval and idempotent send)
 Current task: none
 Tests: see docs/BUILD_STATUS.md
-Next task: build a real login-code sender, then work through the checklist in docs/PILOT_RUNBOOK.md.
+Next task: test email login codes with a real SMTP account, then work through docs/PILOT_RUNBOOK.md.
 Important decisions: See docs/DECISIONS.md

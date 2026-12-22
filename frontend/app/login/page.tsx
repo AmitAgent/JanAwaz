@@ -43,7 +43,7 @@ export default function LoginPage() {
       setCode("");
       setWait(result.resend_after_seconds);
     } catch (e) {
-      setError(explain(e, { 403: "err.notInvited", 422: "err.invalidContact" }));
+      setError(explain(e, { 400: "err.emailOnly", 403: "err.notInvited", 422: "err.invalidContact" }));
     } finally {
       setBusy(false);
     }

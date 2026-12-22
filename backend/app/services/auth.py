@@ -53,6 +53,13 @@ class CodeDeliveryFailed(AuthError):
     pass
 
 
+class UnsupportedContact(AuthError):
+    """This server cannot deliver a code to that kind of contact."""
+
+    def __init__(self) -> None:
+        super().__init__("Codes can only be sent by email right now")
+
+
 class NotInvited(AuthError):
     """A pilot invite list is set and this contact is not on it."""
 
@@ -105,11 +112,15 @@ def request_otp(
 ) -> OtpChallenge:
     """Issue and send a code. Same behavior whether or not the contact has an account.
 
-    Raises InvalidContact, NotInvited, TooManyRequests, AuthNotConfigured, CodeDeliveryFailed.
+    Raises InvalidContact, UnsupportedContact, NotInvited, TooManyRequests, AuthNotConfigured,
+    CodeDeliveryFailed.
     """
     settings = get_settings()
     now = now or datetime.now(UTC)
     contact = normalize_contact(kind, value)
+    # Checked first so that nothing is stored and no cooldown starts for a code we cannot send.
+    if kind not in getattr(sender, "kinds", ("email", "mobile")):
+        raise UnsupportedContact()
     invited = settings.invited_contacts
     if invited and (kind, contact) not in invited:
         raise NotInvited()

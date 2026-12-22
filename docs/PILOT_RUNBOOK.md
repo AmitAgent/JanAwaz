@@ -4,9 +4,9 @@ A small, watched test with invited people. JanAwaz is independent and cannot pro
 
 ## 1. Do not start until all of these are true
 
-- [ ] A real login-code sender exists. **None is built yet:** outside `APP_ENV=development` login answers
-      503, so people other than the operator cannot take part. Never run a shared server in development
-      mode: it uses a public secret and prints login codes in the log.
+- [ ] `OTP_SENDER=email` is set with `SMTP_HOST` and `EMAIL_FROM`, and a code arrives in a real inbox.
+      There is no SMS sender, so invite people by email address. Never run a shared server in
+      development mode: it uses a public secret and prints login codes in the log.
 - [ ] A recipient is verified on an official page and added to `RECIPIENTS_FILE`.
 - [ ] Real SMTP sending is tested with an inbox you control, including a failed send.
 - [ ] Real AI and speech keys are tested, in Hindi too.

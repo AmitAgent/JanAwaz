@@ -77,6 +77,8 @@ def request_code(
         svc.request_otp(db, sender, kind=body.kind, value=body.value)
     except InvalidContact as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except svc.UnsupportedContact as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except svc.NotInvited as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except svc.TooManyRequests as exc:

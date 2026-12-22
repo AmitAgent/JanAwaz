@@ -170,7 +170,7 @@ sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend
       storage and retention, dependency scanning, purge of old sessions (see the review, items A-K); not a penetration test
 - [x] 7.5 Pilot tooling: invite list (`PILOT_INVITED_CONTACTS`), send kill switch (`SENDING_ENABLED`),
       `GET /health/ready`, `python -m app.jobs.pilot_status`, `docs/PILOT_RUNBOOK.md`. No migration
-- [ ] 7.5 The pilot itself: blocked by the checklist in the runbook (first of all, no real login-code sender)
+- [ ] 7.5 The pilot itself: blocked by the checklist in the runbook (see the runbook)
 
 Checks 7.1: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
 migration and no endpoint in that slice.
@@ -228,5 +228,5 @@ save, plain-language-code rule 422, unknown complaint 404, logout then 401. Not 
 
 ## Next task
 
-Build a real login-code sender (email over the existing SMTP settings is the simplest), then verify the
-first recipient and send one real test message to an inbox you control. See `docs/PILOT_RUNBOOK.md`.
+Test email login codes with a real SMTP account, then verify the first recipient and send one real test
+message to an inbox you control. See `docs/PILOT_RUNBOOK.md`. Email codes are tested with a mock only.

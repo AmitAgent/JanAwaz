@@ -24,6 +24,8 @@ def production_problems(settings: Settings) -> list[str]:
         problems.append("AUTH_SECRET must be a random value of 32+ characters")
     if settings.otp_sender == "console":
         problems.append("OTP_SENDER=console only works in development")
+    if settings.otp_sender == "email" and not (settings.smtp_host and settings.email_from):
+        problems.append("OTP_SENDER=email needs SMTP_HOST and EMAIL_FROM")
     if settings.email_sender == "console":
         problems.append("EMAIL_SENDER=console only works in development")
     if settings.ai_provider == "fake":

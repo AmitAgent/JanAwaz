@@ -30,7 +30,9 @@ def use(tmp_path, monkeypatch):
 
 
 def test_packaged_default_file_has_no_recipients(monkeypatch):
-    monkeypatch.setattr(rec, "get_settings", lambda: Settings())
+    # Ignore a developer's own .env and variables: this test is about the packaged file.
+    s = Settings(_env_file=None, recipients_file="")
+    monkeypatch.setattr(rec, "get_settings", lambda: s)
     assert rec.load_recipients() == []
     with pytest.raises(rec.RecipientUnavailable):
         rec.resolve_recipient(discom="SBPDCL", category="no_power")

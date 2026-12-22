@@ -37,7 +37,9 @@ def use(tmp_path, monkeypatch):
 
 
 def test_packaged_default_file_has_no_rules(monkeypatch):
-    monkeypatch.setattr(rl, "get_settings", lambda: Settings())
+    # Ignore a developer's own .env and variables: this test is about the packaged file.
+    s = Settings(_env_file=None, rules_file="")
+    monkeypatch.setattr(rl, "get_settings", lambda: s)
     assert rl.load_rules() == []
     with pytest.raises(rl.RuleUnavailable):
         rl.resolve_rule(discom="SBPDCL", category="no_power")

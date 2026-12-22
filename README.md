@@ -636,7 +636,7 @@ shipped.
 | 1 | Persistence | PostgreSQL, Alembic migrations, users, contacts, complaints and audit events |
 | 2 | Electricity connections | DISCOM and CA Number association with access rules |
 | 3 | Evidence | Video, audio and document upload, listing and deletion; fresh-video rules; assisted-alternative request |
-| Auth | Authentication | One-time-code login and bearer sessions (console sender only; no real SMS or email provider yet) |
+| Auth | Authentication | One-time-code login and bearer sessions (console sender for development, email over SMTP for real use; no SMS) |
 | 4 | AI drafting and speech | Provider adapters, complaint drafting, voice to text. Slices 1-2 done; document and video understanding and evaluation still open |
 | 5 | Citizen approval | Review, explicit approval bound to the exact content, locking and reopen |
 | 6 | Submission | Verified recipient file, email adapter, preview and confirm, idempotent send, citizen-reported acknowledgements |
@@ -650,7 +650,7 @@ The frontend has screens for all five slices (see `docs/phases/frontend.md`). Mi
 
 ### Not yet complete or requiring real-world validation
 
-- Production SMS/email authentication provider.
+- SMS login codes, and a live test of email login codes.
 - Real provider credentials and live end-to-end delivery testing. The SMTP sender has been tested only
   against a mocked server.
 - A first verified recipient and a first verified rule (deadline). The packaged files are empty, so
@@ -872,7 +872,7 @@ recipients, and the repo-root `.env` for CORS, so copy the example to both.
 | `APP_ENV` | `development` allows the fake adapters. Anything else needs real ones |
 | `DATABASE_URL` | PostgreSQL connection |
 | `AUTH_SECRET` | Signs login codes. Must be a long random value outside development |
-| `OTP_SENDER` | Login code delivery (`console` in development) |
+| `OTP_SENDER` | Login code delivery (`console` in development, or `email` over SMTP) |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` | Complaint drafting (`fake` or `anthropic`) |
 | `SPEECH_PROVIDER`, `SPEECH_API_KEY`, `SPEECH_BASE_URL` | Voice to text (`fake` or `openai_whisper`; any Whisper-compatible server) |
 | `EMAIL_SENDER`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `SMTP_*` | Sending complaints (`console` or `smtp`) |
