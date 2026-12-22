@@ -398,3 +398,74 @@ export const sendComplaint = (id: string, send_hash: string, idempotencyKey: str
     body: { send_hash, confirm: true },
     headers: { "Idempotency-Key": idempotencyKey },
   });
+
+// ---------- replies, reminders, escalation ----------
+
+export const reportReply = (
+  id: string,
+  body: { kind: "official_acknowledged" | "official_reply"; official_reference: string | null; note: string | null },
+) => api<SubmissionEvent>(`/complaints/${id}/acknowledgements`, { method: "POST", body });
+
+export interface Reminder {
+  id: string;
+  complaint_id: string;
+  reference: string;
+  authority_name: string;
+  response_days: number;
+  due_at: string;
+  rule_source_url: string | null;
+}
+
+export const listReminders = (complaintId?: string) =>
+  api<Reminder[]>(complaintId ? `/complaints/${complaintId}/reminders` : "/reminders");
+
+export interface Eligibility {
+  can_escalate: boolean;
+  blockers: string[];
+  due_at: string | null;
+  next_authority_name: string | null;
+  existing_escalation_id: string | null;
+}
+
+export interface Escalation {
+  id: string;
+  level: number;
+  status: ComplaintStatus;
+  note: string | null;
+  facts: {
+    previous_reference: string;
+    previous_sent_at: string;
+    previous_authority_name: string;
+    previous_response_days: number;
+    previous_due_at: string;
+    previous_source_url: string | null;
+    next_authority_name: string;
+  } | null;
+  review_hash: string | null;
+  blockers: string[];
+}
+
+export const MAX_NOTE = 1000;
+
+export const getEligibility = (id: string) => api<Eligibility>(`/complaints/${id}/escalation-eligibility`);
+export const listEscalations = (id: string) => api<Escalation[]>(`/complaints/${id}/escalations`);
+export const createEscalation = (complaintId: string) =>
+  api<Escalation>(`/complaints/${complaintId}/escalations`, { method: "POST", body: {} });
+export const updateEscalationNote = (id: string, note: string | null) =>
+  api<Escalation>(`/escalations/${id}`, { method: "PATCH", body: { note } });
+export const approveEscalation = (id: string, review_hash: string) =>
+  api<Escalation>(`/escalations/${id}/approve`, {
+    method: "POST",
+    body: { review_hash, confirm: true, no_reply_confirmed: true },
+  });
+export const reopenEscalation = (id: string) => api<Escalation>(`/escalations/${id}/reopen`, { method: "POST" });
+export const getEscalationPreview = (id: string) =>
+  api<Pick<SendPreview, "recipient" | "attachments" | "can_submit" | "blockers" | "send_hash">>(
+    `/escalations/${id}/submission-preview`,
+  );
+export const sendEscalation = (id: string, send_hash: string, idempotencyKey: string) =>
+  api<Submission>(`/escalations/${id}/submissions`, {
+    method: "POST",
+    body: { send_hash, confirm: true },
+    headers: { "Idempotency-Key": idempotencyKey },
+  });

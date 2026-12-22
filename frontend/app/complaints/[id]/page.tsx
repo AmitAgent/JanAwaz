@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Escalation } from "@/components/Escalation";
+import { Reminders } from "@/components/Reminders";
 import { Evidence } from "@/components/Evidence";
 import { ReviewApprove } from "@/components/ReviewApprove";
 import { SendComplaint } from "@/components/SendComplaint";
@@ -40,6 +42,8 @@ export default function ComplaintEditor() {
   const { id } = useParams<{ id: string }>();
 
   const [complaint, setComplaint] = useState<Complaint | null>(null);
+  // Bumped when a reply or escalation changes the sending history, to reload it.
+  const [history, setHistory] = useState(0);
   const [notFound, setNotFound] = useState(false);
   const [form, setForm] = useState<Form>({ category: "", title: "", description: "" });
   const [saved, setSaved] = useState<Form>({ category: "", title: "", description: "" });
@@ -241,7 +245,14 @@ export default function ComplaintEditor() {
           setSaved(toForm(c));
         }}
       />
+      {complaint.status === "submitted" && (
+        <>
+          <Reminders complaintId={complaint.id} />
+          <Escalation complaintId={complaint.id} onHistoryChanged={() => setHistory((n) => n + 1)} />
+        </>
+      )}
       <SendComplaint
+        key={history}
         complaint={complaint}
         onChanged={(c) => {
           setComplaint(c);
