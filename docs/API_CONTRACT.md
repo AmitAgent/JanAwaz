@@ -1,4 +1,7 @@
 # API Contract
+Phase 7.5: `GET /health/ready` (no login) returns 200, or 503 if the database does not answer. With an
+invite list set, `POST /auth/otp/request` returns 403 for others and their sessions get 401. With
+`SENDING_ENABLED=false`, both submission endpoints return 503.
 
 - GET /health -> 200 {"status": "ok"}
 - POST /connections/validate

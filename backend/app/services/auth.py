@@ -53,6 +53,13 @@ class CodeDeliveryFailed(AuthError):
     pass
 
 
+class NotInvited(AuthError):
+    """A pilot invite list is set and this contact is not on it."""
+
+    def __init__(self) -> None:
+        super().__init__("JanAwaz is open to invited pilot users only")
+
+
 @dataclass
 class LoginResult:
     token: str
@@ -98,11 +105,14 @@ def request_otp(
 ) -> OtpChallenge:
     """Issue and send a code. Same behavior whether or not the contact has an account.
 
-    Raises InvalidContact, TooManyRequests, AuthNotConfigured, CodeDeliveryFailed.
+    Raises InvalidContact, NotInvited, TooManyRequests, AuthNotConfigured, CodeDeliveryFailed.
     """
     settings = get_settings()
     now = now or datetime.now(UTC)
     contact = normalize_contact(kind, value)
+    invited = settings.invited_contacts
+    if invited and (kind, contact) not in invited:
+        raise NotInvited()
     chash = _contact_hash(settings, kind, contact)
 
     latest = db.scalar(
@@ -210,6 +220,9 @@ def verify_otp(
         raise InvalidCode() from None
     if not _CODE.match(code):
         raise InvalidCode()
+    invited = settings.invited_contacts
+    if invited and (kind, contact) not in invited:
+        raise InvalidCode()
     chash = _contact_hash(settings, kind, contact)
 
     challenge = db.scalar(
@@ -280,6 +293,19 @@ def authenticate(db: Session, token: str, now: datetime | None = None) -> uuid.U
     if user is None or not user.is_active:
         return None
     return user.id
+
+
+def is_invited(db: Session, user_id: uuid.UUID) -> bool:
+    """Whether this account may use the service now. Removing a contact ends its access."""
+    invited = get_settings().invited_contacts
+    if not invited:
+        return True
+    methods = db.scalars(
+        select(ContactMethod).where(
+            ContactMethod.user_id == user_id, ContactMethod.is_verified.is_(True)
+        )
+    )
+    return any((m.kind, m.value) in invited for m in methods)
 
 
 def logout(db: Session, token: str, now: datetime | None = None) -> None:

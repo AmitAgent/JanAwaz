@@ -1,8 +1,11 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
@@ -14,6 +17,7 @@ from app.api.reminders import router as reminders_router
 from app.api.submissions import router as submissions_router
 from app.core.config import Settings, get_settings
 from app.core.security import SecurityMiddleware, check_startup
+from app.db.session import get_db
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -47,6 +51,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @application.get("/health")
     def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.get("/health/ready")
+    def ready(db: Session = Depends(get_db)) -> dict[str, str]:  # noqa: B008
+        """For uptime monitors: 200 only when the database answers."""
+        try:
+            db.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Database is not available") from None
         return {"status": "ok"}
 
     for router in (
