@@ -1,12 +1,16 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.services.contacts import normalize_contact
 
 
 class Settings(BaseSettings):
     """Application settings, read from environment variables or a local .env file."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # hide_input_in_errors: a bad setting must not print contacts or secrets into the log.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     app_env: str = "development"
     cors_origins: str = "http://localhost:3000"
@@ -74,9 +78,38 @@ class Settings(BaseSettings):
     max_media_bytes_per_user: int = 2 * 1024 * 1024 * 1024  # all evidence files of one person
     max_request_body_bytes: int = 210 * 1024 * 1024  # refuse larger bodies before reading them
 
+    # Phase 7.5: supervised pilot switches. A change takes effect after a restart.
+    sending_enabled: bool = True  # false = nothing new is sent to any authority
+    # Comma-separated emails and mobile numbers allowed to log in. Empty = no invite list.
+    pilot_invited_contacts: str = ""
+
+    @field_validator("pilot_invited_contacts")
+    @classmethod
+    def _check_invited(cls, value: str) -> str:
+        _parse_contacts(value)  # a typo must stop the server, not silently lock someone out
+        return value
+
+    @property
+    def invited_contacts(self) -> frozenset[tuple[str, str]]:
+        """(kind, normalized value) for each invited contact."""
+        return _parse_contacts(self.pilot_invited_contacts)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+def _parse_contacts(value: str) -> frozenset[tuple[str, str]]:
+    found = set()
+    for number, item in enumerate((p.strip() for p in value.split(",")), start=1):
+        if not item:
+            continue
+        kind = "email" if "@" in item else "mobile"
+        try:
+            found.add((kind, normalize_contact(kind, item)))
+        except ValueError:
+            raise ValueError(f"PILOT_INVITED_CONTACTS entry {number} is not valid") from None
+    return frozenset(found)
 
 
 @lru_cache

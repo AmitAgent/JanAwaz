@@ -644,8 +644,9 @@ shipped.
 | 7.2 | Reminders | Notice to the citizen only; manual or cron job |
 | 7.3 | Escalation | Next-level draft through the same approval and idempotent send; needs a verified rule and a verified recipient for the next level |
 | 7.4 | Security review | Code review with fixes: startup checks, headers, per-address login limit, AI input fencing, abuse caps. See `docs/SECURITY_REVIEW.md`; not a penetration test |
+| 7.5 | Pilot tooling | Invite list, send kill switch, readiness check, status command, [runbook](docs/PILOT_RUNBOOK.md). The pilot itself has not started |
 
-The frontend has login, dashboard and the complaint editor (slice 1 of 5, see `docs/phases/frontend.md`); evidence, review, send and tracking screens are still to come. Migrations run from `0001` to `0008`.
+The frontend has screens for all five slices (see `docs/phases/frontend.md`). Migrations run from `0001` to `0008`.
 
 ### Not yet complete or requiring real-world validation
 

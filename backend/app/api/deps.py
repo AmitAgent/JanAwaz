@@ -15,7 +15,7 @@ from app.services.ai.speech import (
     OpenAIWhisperProvider,
     SpeechProvider,
 )
-from app.services.auth import authenticate
+from app.services.auth import authenticate, is_invited
 from app.services.email_sender import ConsoleEmailSender, EmailSender, SmtpEmailSender
 from app.services.otp_sender import ConsoleOtpSender, OtpSender
 from app.services.storage import LocalDiskStorage, MediaStorage
@@ -39,7 +39,7 @@ def get_current_user_id(
 ) -> uuid.UUID:
     """The logged-in user. Nothing else in the API may take a user id from the request."""
     user_id = authenticate(db, token)
-    if user_id is None:
+    if user_id is None or not is_invited(db, user_id):
         raise HTTPException(
             status_code=401,
             detail="Not authenticated",
@@ -55,6 +55,12 @@ def get_otp_sender() -> OtpSender:
         return ConsoleOtpSender()
     # No real provider is wired in yet: fail closed rather than pretend to send.
     raise HTTPException(status_code=503, detail="Login is not available right now")
+
+
+def require_sending_enabled() -> None:
+    """The pilot kill switch for anything that goes to an authority."""
+    if not get_settings().sending_enabled:
+        raise HTTPException(status_code=503, detail="Sending is paused right now")
 
 
 def get_storage() -> MediaStorage:

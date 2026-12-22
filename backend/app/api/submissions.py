@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user_id, get_email_sender, get_storage
+from app.api.deps import get_current_user_id, get_email_sender, get_storage, require_sending_enabled
 from app.db.session import get_db
 from app.services import submission as svc
 from app.services.email_sender import EmailSender
@@ -146,7 +146,12 @@ def submission_preview(complaint_id: uuid.UUID, user_id: UserId, db: Db) -> Prev
     )
 
 
-@router.post("/{complaint_id}/submissions", response_model=SubmissionOut, status_code=201)
+@router.post(
+    "/{complaint_id}/submissions",
+    response_model=SubmissionOut,
+    status_code=201,
+    dependencies=[Depends(require_sending_enabled)],
+)
 def submit_complaint(
     complaint_id: uuid.UUID,
     body: SubmitBody,

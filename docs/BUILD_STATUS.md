@@ -168,7 +168,9 @@ sending (409), acknowledgement, list, reopen refused (409), audit rows. Frontend
       50 drafts and 2 GB evidence per person; narrower CORS. No migration.
 - [ ] 7.4 Open: per-process address limiter, proxy header setting, malware scan of PDFs, consent text, encrypted
       storage and retention, dependency scanning, purge of old sessions (see the review, items A-K); not a penetration test
-- [ ] 7.5 Supervised pilot (runbook, feature flag, monitoring)
+- [x] 7.5 Pilot tooling: invite list (`PILOT_INVITED_CONTACTS`), send kill switch (`SENDING_ENABLED`),
+      `GET /health/ready`, `python -m app.jobs.pilot_status`, `docs/PILOT_RUNBOOK.md`. No migration
+- [ ] 7.5 The pilot itself: blocked by the checklist in the runbook (first of all, no real login-code sender)
 
 Checks 7.1: `pytest -q` 319 passed (44 new, `tests/test_rules.py`); ruff check and format clean. No
 migration and no endpoint in that slice.
@@ -226,9 +228,5 @@ save, plain-language-code rule 422, unknown complaint 404, logout then 401. Not 
 
 ## Next task
 
-Frontend slice 2 (evidence upload and voice). Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
-through a real SMTP account to an inbox you control. After that: Phase 7 (verified rules, reminders,
-escalation, security review, supervised pilot), the frontend screens for review, approve and send, or
-Phase 4 slice 3 (document or video understanding) and the evaluation work (4.10).
-Also open: a real OTP provider, live-tested AI and speech keys, a reviewer action for the assisted
-alternative, a provider callback endpoint, and a way to share the video with the authority, before public use.
+Build a real login-code sender (email over the existing SMTP settings is the simplest), then verify the
+first recipient and send one real test message to an inbox you control. See `docs/PILOT_RUNBOOK.md`.
