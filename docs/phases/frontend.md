@@ -133,6 +133,11 @@ frontend/
 - Not built: a combined timeline. The sending history remains the record.
 - Checked: lint, type check, unit tests, production build. NOT checked: a browser, or a live run against the backend.
 
+## Face check
+
+- `lib/face.ts` detects faces in the browser with `@vladmandic/face-api` (model in `public/models`); this replaces the
+  optional built-in `FaceDetector`. Face warnings are read aloud. Not yet checked on a real phone.
+
 ## Not done, and not verified
 
 - **Hindi has not been read by a native speaker.** It is a careful first draft. Someone from Bihar should
