@@ -95,7 +95,6 @@ const en = {
   "editor.saving": "Saving…",
   "editor.saved": "Saved.",
   "editor.unsaved": "You have changes that are not saved yet.",
-  "editor.next": "Approving the complaint is coming soon.",
 
   "evidence.title": "Evidence and documents",
   "evidence.met": "Your evidence is complete.",
@@ -408,7 +407,6 @@ const hi: Record<MessageKey, string> = {
   "editor.saving": "सहेजा जा रहा है…",
   "editor.saved": "सहेज लिया गया।",
   "editor.unsaved": "आपके कुछ बदलाव अभी सहेजे नहीं गए हैं।",
-  "editor.next": "शिकायत को मंज़ूर करना जल्द आ रहा है।",
 
   "evidence.title": "सबूत और दस्तावेज़",
   "evidence.met": "आपका सबूत पूरा है।",

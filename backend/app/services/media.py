@@ -327,3 +327,38 @@ def evidence_summary(db: Session, *, user_id: uuid.UUID, complaint_id: uuid.UUID
         "assisted_alternative_status": exc_status,
         "evidence_requirement_met": counts["video"] > 0 or exc_status == "approved",
     }
+
+
+def pending_evidence_exceptions(db: Session) -> list[EvidenceException]:
+    """Requests waiting for a person, oldest first. For operators only: no HTTP route uses this."""
+    query = (
+        select(EvidenceException)
+        .where(EvidenceException.status == "pending_review")
+        .order_by(EvidenceException.created_at)
+    )
+    return list(db.scalars(query))
+
+
+def decide_evidence_exception(
+    db: Session, *, exception_id: uuid.UUID, approve: bool, reviewer: str
+) -> EvidenceException:
+    """Record a person's decision on an assisted-alternative request. A decision is final."""
+    reviewer = reviewer.strip()
+    if not reviewer:
+        raise InvalidMedia("The reviewer's name is required")
+    # The row lock stops two reviewers deciding the same request (no effect on SQLite).
+    exc = db.get(EvidenceException, exception_id, with_for_update=True)
+    if exc is None:
+        raise EvidenceConflict("No such request")
+    if exc.status != "pending_review":
+        raise EvidenceConflict(f"This request was already {exc.status}")
+    exc.status = "approved" if approve else "rejected"
+    record_audit_event(
+        db,
+        action=f"evidence_exception.{exc.status}",
+        entity_type="evidence_exception",
+        entity_id=exc.id,
+        metadata={"complaint_id": str(exc.complaint_id), "reviewer": reviewer[:100]},
+    )
+    db.commit()
+    return exc

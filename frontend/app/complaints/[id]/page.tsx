@@ -233,7 +233,6 @@ export default function ComplaintEditor() {
             </button>
           </form>
           <Evidence complaintId={complaint.id} />
-          <p className="note">{t("editor.next")}</p>
         </>
       )}
       <ReviewApprove

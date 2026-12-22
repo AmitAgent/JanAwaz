@@ -219,6 +219,11 @@ save, plain-language-code rule 422, unknown complaint 404, logout then 401. Not 
 - [x] Screens and Hindi/English text; see `docs/phases/frontend.md`
 - [ ] Not run in a browser or against a live backend; escalation stays blocked until verified rules and recipients exist
 
+## Assisted-alternative review: built
+
+- [x] Operator command `python -m app.jobs.review_exceptions list|approve|reject` (no web reviewer screen or accounts)
+- [ ] The citizen is not notified of the decision; they see it when they open the complaint
+
 ## Next task
 
 Frontend slice 2 (evidence upload and voice). Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
