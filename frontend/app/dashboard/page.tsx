@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Reminders } from "@/components/Reminders";
 import { ErrorLine } from "@/components/Message";
 import {
   type Complaint,
@@ -67,6 +68,7 @@ export default function Dashboard() {
     <>
       <h1>{t("dash.title")}</h1>
       <ErrorLine text={error} />
+      <Reminders />
       {connections === null || complaints === null ? (
         !error && <p>{t("common.loading")}</p>
       ) : (

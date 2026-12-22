@@ -126,6 +126,13 @@ frontend/
 - Checked: lint, type check, 26 unit tests, production build. NOT checked: a live upload against the real
   backend and the page in a browser (no PostgreSQL in the build sandbox).
 
+## Slice 5: replies, reminders, escalation
+
+- `components/Reminders.tsx` (dashboard and sent complaint) and `components/Escalation.tsx` (sent complaint):
+  record a reply or acknowledgement, then draft, note, approve, preview and send an escalation.
+- Not built: a combined timeline. The sending history remains the record.
+- Checked: lint, type check, unit tests, production build. NOT checked: a browser, or a live run against the backend.
+
 ## Not done, and not verified
 
 - **Hindi has not been read by a native speaker.** It is a careful first draft. Someone from Bihar should

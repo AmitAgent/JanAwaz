@@ -214,6 +214,11 @@ Next production server answered 200 on every page with the security headers; bro
 unauthenticated 401, bad contact 422, wrong code 400, login, bad CA Number 422, link, draft, AI suggestion,
 save, plain-language-code rule 422, unknown complaint 404, logout then 401. Not run: PostgreSQL, a browser.
 
+## Frontend slice 5 (replies, reminders, escalation screens): built, not yet merged
+
+- [x] Screens and Hindi/English text; see `docs/phases/frontend.md`
+- [ ] Not run in a browser or against a live backend; escalation stays blocked until verified rules and recipients exist
+
 ## Next task
 
 Frontend slice 2 (evidence upload and voice). Phase 7.5 (supervised pilot: runbook, feature flag, monitoring) needs the first verified recipient and rule. Add a first verified recipient (after checking it on an official page), then send one real test message
