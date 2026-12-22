@@ -44,7 +44,7 @@ function checkSupport(): Support {
  * A saved video cannot be deleted by the citizen, so the notice must be accepted first.
  */
 export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string; onUploaded: (item: MediaItem) => void }) {
-  const { t, explain } = useI18n();
+  const { t, language, explain } = useI18n();
   const [support, setSupport] = useState<Support>("ok");
   const [phase, setPhase] = useState<Phase>("intro");
   const [agreed, setAgreed] = useState(false);
@@ -76,6 +76,26 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
   const [seen, setSeen] = useState({ face: 0, voice: 0 });
 
   useEffect(() => setSupport(checkSupport()), []);
+
+  // Read the face warning aloud, for people who cannot read it. Only before recording: during it the
+  // app's voice would be captured in the evidence video and counted as the citizen speaking.
+  const spokenRef = useRef({ text: "", at: 0 });
+  useEffect(() => {
+    if (phase !== "ready" || !warning || !window.speechSynthesis) return;
+    const text = t(`video.${warning}`);
+    const say = () => {
+      // The warning can flicker on and off; do not repeat the same sentence too often.
+      if (text === spokenRef.current.text && Date.now() - spokenRef.current.at < 8000) return;
+      spokenRef.current = { text, at: Date.now() };
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = language === "hi" ? "hi-IN" : "en-IN";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    };
+    say();
+    const repeat = setInterval(say, 10000);
+    return () => clearInterval(repeat);
+  }, [phase, warning, language, t]);
 
   const stopTimers = useCallback(() => {
     if (tickRef.current) clearInterval(tickRef.current);
@@ -218,6 +238,7 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
   }
 
   function cancel() {
+    window.speechSynthesis?.cancel();
     countingRef.current = false;
     closeCamera();
     clearReview();
@@ -246,6 +267,7 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
   function startRecording() {
     const stream = streamRef.current;
     if (!stream) return;
+    window.speechSynthesis?.cancel(); // stop any warning before the microphone is recorded
     setError(null);
     setMessage(null);
     chunksRef.current = [];
