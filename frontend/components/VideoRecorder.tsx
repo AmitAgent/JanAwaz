@@ -77,11 +77,11 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
 
   useEffect(() => setSupport(checkSupport()), []);
 
-  // Read the face warning aloud, for people who cannot read it. Only before recording: during it the
-  // app's voice would be captured in the evidence video and counted as the citizen speaking.
+  // Read the face warning aloud, for people who cannot read it, before and during recording. The
+  // voice meter ignores sound while the app is talking, so it is not counted as the citizen speaking.
   const spokenRef = useRef({ text: "", at: 0 });
   useEffect(() => {
-    if (phase !== "ready" || !warning || !window.speechSynthesis) return;
+    if ((phase !== "ready" && phase !== "recording") || !warning || !window.speechSynthesis) return;
     const text = t(`video.${warning}`);
     const say = () => {
       // The warning can flicker on and off; do not repeat the same sentence too often.
@@ -108,6 +108,7 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
 
   const closeCamera = useCallback(() => {
     stopTimers();
+    window.speechSynthesis?.cancel();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     analyserRef.current = null;
@@ -135,6 +136,7 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
         recorder.stop();
       }
       stopTimers();
+      window.speechSynthesis?.cancel();
       streamRef.current?.getTracks().forEach((track) => track.stop());
       void audioContextRef.current?.close().catch(() => undefined);
     };
@@ -208,6 +210,10 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
       const bytes = new Uint8Array(analyser.fftSize);
       voiceTickRef.current = setInterval(() => {
         analyser.getByteTimeDomainData(bytes);
+        if (window.speechSynthesis?.speaking) {
+          voiceHoldRef.current = 0;
+          return;
+        }
         if (isSpeech(audioLevel(bytes))) voiceHoldRef.current = 2;
         if (voiceHoldRef.current > 0) {
           voiceHoldRef.current -= 1;
@@ -238,7 +244,6 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
   }
 
   function cancel() {
-    window.speechSynthesis?.cancel();
     countingRef.current = false;
     closeCamera();
     clearReview();
@@ -267,7 +272,6 @@ export function VideoRecorder({ complaintId, onUploaded }: { complaintId: string
   function startRecording() {
     const stream = streamRef.current;
     if (!stream) return;
-    window.speechSynthesis?.cancel(); // stop any warning before the microphone is recorded
     setError(null);
     setMessage(null);
     chunksRef.current = [];
