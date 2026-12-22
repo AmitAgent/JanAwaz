@@ -237,3 +237,25 @@ def test_exception_refused_when_video_exists(db, storage):
     summary = svc.evidence_summary(db, user_id=user.id, complaint_id=complaint.id)
     assert summary["video_count"] == 1
     assert summary["evidence_requirement_met"] is True
+
+
+@pytest.mark.parametrize(("approve", "status"), [(True, "approved"), (False, "rejected")])
+def test_reviewer_decides_assisted_request_once(db, approve, status):
+    user, complaint = _setup(db)
+    exc = svc.request_evidence_exception(
+        db, user_id=user.id, complaint_id=complaint.id, reason="My phone camera is broken."
+    )
+    assert [e.id for e in svc.pending_evidence_exceptions(db)] == [exc.id]
+
+    with pytest.raises(svc.InvalidMedia):
+        svc.decide_evidence_exception(db, exception_id=exc.id, approve=approve, reviewer="  ")
+    svc.decide_evidence_exception(db, exception_id=exc.id, approve=approve, reviewer="Asha")
+
+    summary = svc.evidence_summary(db, user_id=user.id, complaint_id=complaint.id)
+    assert summary["assisted_alternative_status"] == status
+    assert summary["evidence_requirement_met"] is approve
+    assert svc.pending_evidence_exceptions(db) == []
+    with pytest.raises(svc.EvidenceConflict):  # a decision is final
+        svc.decide_evidence_exception(db, exception_id=exc.id, approve=True, reviewer="Asha")
+    event = db.scalar(select(AuditEvent).where(AuditEvent.action == f"evidence_exception.{status}"))
+    assert event.event_metadata["reviewer"] == "Asha"
