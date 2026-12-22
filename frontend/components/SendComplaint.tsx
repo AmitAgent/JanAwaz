@@ -14,7 +14,14 @@ import {
 } from "@/lib/api";
 import { formatSize } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
-import { attachmentKindKey, eventMessageKey, newIdempotencyKey, safeUrl, statusMessageKey } from "@/lib/send";
+import {
+  attachmentKindKey,
+  blockerMessageKey,
+  eventMessageKey,
+  newIdempotencyKey,
+  safeUrl,
+  statusMessageKey,
+} from "@/lib/send";
 
 interface Props {
   complaint: Complaint;
@@ -249,11 +256,14 @@ export function SendComplaint({ complaint, onChanged }: Props) {
             <>
               <p>{t("send.blockedTitle")}</p>
               <ul className="muted">
-                {preview.blockers.map((blocker) => (
-                  <li key={blocker} lang="en">
-                    {blocker}
-                  </li>
-                ))}
+                {preview.blockers.map((blocker) => {
+                  const key = blockerMessageKey(blocker);
+                  return (
+                    <li key={blocker} lang={key ? undefined : "en"}>
+                      {key ? t(key) : blocker}
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
